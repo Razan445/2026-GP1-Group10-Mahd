@@ -2,10 +2,9 @@ import 'dart:typed_data';
 
 /// Abstract contract for Stage 2 Cry Cause Classification models.
 ///
-/// Currently backed by DistilHuBERT (`CryClassifierService`). When the final
-/// Lightweight 2D-CNN model is ready, implement this interface and swap the
-/// classifier instance in `CryMonitoringPipeline` without changing any pipeline,
-/// notification, or Firestore code.
+/// Backed by the Lightweight 2D-CNN (`CryClassifierService` loading
+/// `mahd_cnn_fp32.onnx`). Any future classifier can implement this interface
+/// and swap cleanly in `CryMonitoringPipeline`.
 abstract class CryCauseClassifier {
   /// Expected mono 16 kHz audio window length in samples (2.0 s = 32,000).
   int get windowSamples;
