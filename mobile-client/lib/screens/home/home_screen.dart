@@ -346,10 +346,9 @@ class _HomeTab extends StatelessWidget {
                 final fullName =
                     (snapshot.data?.data()?['fullName'] as String?)?.trim();
 
-                final firstName =
-                    (fullName == null || fullName.isEmpty)
-                        ? ''
-                        : fullName.split(RegExp(r'\s+')).first;
+                final firstName = (fullName == null || fullName.isEmpty)
+                    ? ''
+                    : fullName.split(RegExp(r'\s+')).first;
 
                 return Text(
                   firstName.isEmpty ? greeting : '$greeting، $firstName',
@@ -453,15 +452,13 @@ class _MonitoringControlsRow extends StatelessWidget {
         Expanded(
           child: _MonitoringFeatureCard(
             title: 'الميكروفون',
-            subtitle:
-                isMonitoring ? 'يستمع الآن' : 'متوقف حالياً',
+            subtitle: isMonitoring ? 'يستمع الآن' : 'متوقف حالياً',
             icon: isMonitoring
                 ? Icons.graphic_eq_rounded
                 : Icons.mic_none_rounded,
             isActive: isMonitoring,
             isLoading: isLoading,
-            actionLabel:
-                isMonitoring ? 'إيقاف' : 'بدء',
+            actionLabel: isMonitoring ? 'إيقاف' : 'بدء',
             onTap: onMonitoringTap,
           ),
         ),
@@ -572,14 +569,10 @@ class _MonitoringFeatureCard extends StatelessWidget {
             child: Icon(
               icon,
               size: 30,
-              color: isActive
-                  ? activeAccent
-                  : AppColors.primary,
+              color: isActive ? activeAccent : AppColors.primary,
             ),
           ),
-
           const SizedBox(height: 12),
-
           Text(
             title,
             style: AppTextStyles.cardTitle.copyWith(
@@ -592,9 +585,7 @@ class _MonitoringFeatureCard extends StatelessWidget {
                   : AppColors.textPrimary,
             ),
           ),
-
           const SizedBox(height: 3),
-
           Text(
             subtitle,
             maxLines: 1,
@@ -608,27 +599,22 @@ class _MonitoringFeatureCard extends StatelessWidget {
                   : AppColors.textSecondary,
             ),
           ),
-
           const SizedBox(height: 14),
-
           SizedBox(
             width: double.infinity,
             height: 40,
             child: TextButton(
-              onPressed:
-                  isLoading ? null : onTap,
+              onPressed: isLoading ? null : onTap,
               style: TextButton.styleFrom(
                 backgroundColor: isActive
                     ? const Color(
                         0xFF2F4A2C,
                       )
                     : AppColors.darkSurface,
-                disabledBackgroundColor:
-                    AppColors.darkSurface.withValues(
+                disabledBackgroundColor: AppColors.darkSurface.withValues(
                   alpha: 0.72,
                 ),
-                foregroundColor:
-                    AppColors.darkSurfaceText,
+                foregroundColor: AppColors.darkSurfaceText,
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(
                     14,
@@ -639,20 +625,16 @@ class _MonitoringFeatureCard extends StatelessWidget {
                   ? const SizedBox(
                       width: 18,
                       height: 18,
-                      child:
-                          CircularProgressIndicator(
+                      child: CircularProgressIndicator(
                         strokeWidth: 2,
-                        color: AppColors
-                            .darkSurfaceText,
+                        color: AppColors.darkSurfaceText,
                       ),
                     )
                   : Text(
                       actionLabel,
-                      style: AppTextStyles.buttonText
-                          .copyWith(
+                      style: AppTextStyles.buttonText.copyWith(
                         fontSize: 11.5,
-                        color: AppColors
-                            .darkSurfaceText,
+                        color: AppColors.darkSurfaceText,
                       ),
                     ),
             ),
@@ -675,15 +657,13 @@ class _LiveCameraScreen extends StatelessWidget {
       child: Scaffold(
         backgroundColor: AppColors.backgroundCream,
         appBar: AppBar(
-          backgroundColor:
-              AppColors.backgroundCream,
+          backgroundColor: AppColors.backgroundCream,
           surfaceTintColor: Colors.transparent,
           elevation: 0,
           centerTitle: true,
           title: Text(
             'البث المباشر',
-            style:
-                AppTextStyles.cardTitle.copyWith(
+            style: AppTextStyles.cardTitle.copyWith(
               fontSize: 18,
               fontWeight: FontWeight.w700,
             ),
@@ -698,8 +678,7 @@ class _LiveCameraScreen extends StatelessWidget {
               24,
             ),
             child: Column(
-              crossAxisAlignment:
-                  CrossAxisAlignment.stretch,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 Expanded(
                   child: Container(
@@ -707,15 +686,13 @@ class _LiveCameraScreen extends StatelessWidget {
                       color: const Color(
                         0xFF1F1D1B,
                       ),
-                      borderRadius:
-                          BorderRadius.circular(
+                      borderRadius: BorderRadius.circular(
                         24,
                       ),
                     ),
                     alignment: Alignment.center,
                     child: Column(
-                      mainAxisSize:
-                          MainAxisSize.min,
+                      mainAxisSize: MainAxisSize.min,
                       children: [
                         const Icon(
                           Icons.videocam_outlined,
@@ -727,15 +704,11 @@ class _LiveCameraScreen extends StatelessWidget {
                         ),
                         Text(
                           'سيظهر البث المباشر هنا عند ربط كاميرا مهد',
-                          textAlign:
-                              TextAlign.center,
-                          style: AppTextStyles
-                              .featureDesc
-                              .copyWith(
+                          textAlign: TextAlign.center,
+                          style: AppTextStyles.featureDesc.copyWith(
                             fontSize: 13,
                             color: Colors.white,
-                            fontWeight:
-                                FontWeight.w600,
+                            fontWeight: FontWeight.w600,
                           ),
                         ),
                         const SizedBox(
@@ -743,14 +716,10 @@ class _LiveCameraScreen extends StatelessWidget {
                         ),
                         Text(
                           'البث للمشاهدة فقط ولن يتم تسجيل الفيديو أو حفظه.',
-                          textAlign:
-                              TextAlign.center,
-                          style: AppTextStyles
-                              .helperText
-                              .copyWith(
+                          textAlign: TextAlign.center,
+                          style: AppTextStyles.helperText.copyWith(
                             fontSize: 11,
-                            color:
-                                Colors.white70,
+                            color: Colors.white70,
                           ),
                         ),
                       ],
@@ -780,12 +749,10 @@ class _IdleMonitoringCard extends StatefulWidget {
   final VoidCallback onMonitoringTap;
 
   @override
-  State<_IdleMonitoringCard> createState() =>
-      _IdleMonitoringCardState();
+  State<_IdleMonitoringCard> createState() => _IdleMonitoringCardState();
 }
 
-class _IdleMonitoringCardState
-    extends State<_IdleMonitoringCard>
+class _IdleMonitoringCardState extends State<_IdleMonitoringCard>
     with SingleTickerProviderStateMixin {
   late final AnimationController _pulseController;
 
@@ -812,13 +779,11 @@ class _IdleMonitoringCardState
   ) {
     super.didUpdateWidget(oldWidget);
 
-    if (widget.isMonitoring &&
-        !_pulseController.isAnimating) {
+    if (widget.isMonitoring && !_pulseController.isAnimating) {
       _pulseController.repeat(
         reverse: true,
       );
-    } else if (!widget.isMonitoring &&
-        _pulseController.isAnimating) {
+    } else if (!widget.isMonitoring && _pulseController.isAnimating) {
       _pulseController.stop();
       _pulseController.reset();
     }
@@ -835,12 +800,9 @@ class _IdleMonitoringCardState
     final active = widget.isMonitoring;
 
     // ألوان الحالة: الدافئة في وضع التوقف، والخضراء الحية المطمئنة في وضع التشغيل
-    const activeStart =
-        Color(0xFFE7F2E5);
-    const activeEnd =
-        Color(0xFFD4E7D1);
-    const activeAccent =
-        Color(0xFF4F7A4A);
+    const activeStart = Color(0xFFE7F2E5);
+    const activeEnd = Color(0xFFD4E7D1);
+    const activeAccent = Color(0xFF4F7A4A);
 
     return AnimatedContainer(
       duration: const Duration(
@@ -869,8 +831,7 @@ class _IdleMonitoringCardState
             1.0,
           ],
         ),
-        borderRadius:
-            BorderRadius.circular(28),
+        borderRadius: BorderRadius.circular(28),
         border: Border.all(
           color: active
               ? AppColors.success.withValues(
@@ -902,11 +863,8 @@ class _IdleMonitoringCardState
           AnimatedBuilder(
             animation: _pulseController,
             builder: (context, child) {
-              final pulseScale = active
-                  ? 1.0 +
-                      (_pulseController.value *
-                          0.11)
-                  : 1.0;
+              final pulseScale =
+                  active ? 1.0 + (_pulseController.value * 0.11) : 1.0;
 
               return Stack(
                 alignment: Alignment.center,
@@ -917,17 +875,10 @@ class _IdleMonitoringCardState
                       child: Container(
                         width: 132,
                         height: 132,
-                        decoration:
-                            BoxDecoration(
-                          shape:
-                              BoxShape.circle,
-                          color: AppColors.success
-                              .withValues(
-                            alpha: 0.18 *
-                                (1.0 -
-                                    _pulseController
-                                            .value *
-                                        0.4),
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          color: AppColors.success.withValues(
+                            alpha: 0.18 * (1.0 - _pulseController.value * 0.4),
                           ),
                         ),
                       ),
@@ -935,36 +886,27 @@ class _IdleMonitoringCardState
                   Container(
                     width: 114,
                     height: 114,
-                    decoration:
-                        BoxDecoration(
-                      color: Colors.white
-                          .withValues(
+                    decoration: BoxDecoration(
+                      color: Colors.white.withValues(
                         alpha: 0.82,
                       ),
                       shape: BoxShape.circle,
                       border: active
                           ? Border.all(
-                              color: AppColors
-                                  .success
-                                  .withValues(
+                              color: AppColors.success.withValues(
                                 alpha: 0.5,
                               ),
                               width: 2,
                             )
                           : null,
                     ),
-                    alignment:
-                        Alignment.center,
+                    alignment: Alignment.center,
                     child: Icon(
                       active
-                          ? Icons
-                              .graphic_eq_rounded
-                          : Icons
-                              .mic_none_rounded,
+                          ? Icons.graphic_eq_rounded
+                          : Icons.mic_none_rounded,
                       size: 44,
-                      color: active
-                          ? activeAccent
-                          : AppColors.primary,
+                      color: active ? activeAccent : AppColors.primary,
                     ),
                   ),
                 ],
@@ -976,11 +918,8 @@ class _IdleMonitoringCardState
 
           // ── Status texts ──────────────────────────────
           Text(
-            active
-                ? 'المراقبة قيد التشغيل'
-                : 'المراقبة متوقفة',
-            style:
-                AppTextStyles.screenTitle.copyWith(
+            active ? 'المراقبة قيد التشغيل' : 'المراقبة متوقفة',
+            style: AppTextStyles.screenTitle.copyWith(
               fontSize: 18,
               color: active
                   ? const Color(
@@ -996,8 +935,7 @@ class _IdleMonitoringCardState
             active
                 ? 'مهد يستمع الآن إلى محيط طفلك ويعالج الصوت محليًا.'
                 : 'ابدئي الجلسة ليستمع مهد إلى محيط طفلك.',
-            style: AppTextStyles.helperText
-                .copyWith(
+            style: AppTextStyles.helperText.copyWith(
               fontSize: 12.5,
               color: active
                   ? const Color(
@@ -1014,8 +952,7 @@ class _IdleMonitoringCardState
           _StartMonitoringButton(
             isMonitoring: active,
             isLoading: widget.isLoading,
-            onPressed:
-                widget.onMonitoringTap,
+            onPressed: widget.onMonitoringTap,
           ),
         ],
       ),
@@ -1025,8 +962,7 @@ class _IdleMonitoringCardState
 
 // ── Monitoring Action Button ─────────────────────────────────────
 
-class _StartMonitoringButton
-    extends StatelessWidget {
+class _StartMonitoringButton extends StatelessWidget {
   const _StartMonitoringButton({
     required this.isMonitoring,
     required this.isLoading,
@@ -1049,19 +985,15 @@ class _StartMonitoringButton
       height: 52,
       width: double.infinity,
       child: TextButton(
-        onPressed:
-            isLoading ? null : onPressed,
+        onPressed: isLoading ? null : onPressed,
         style: TextButton.styleFrom(
           backgroundColor: bgColor,
-          disabledBackgroundColor:
-              bgColor.withValues(
+          disabledBackgroundColor: bgColor.withValues(
             alpha: 0.72,
           ),
-          foregroundColor:
-              AppColors.darkSurfaceText,
+          foregroundColor: AppColors.darkSurfaceText,
           shape: RoundedRectangleBorder(
-            borderRadius:
-                BorderRadius.circular(
+            borderRadius: BorderRadius.circular(
               17,
             ),
           ),
@@ -1071,40 +1003,28 @@ class _StartMonitoringButton
             ? const SizedBox(
                 width: 22,
                 height: 22,
-                child:
-                    CircularProgressIndicator(
+                child: CircularProgressIndicator(
                   strokeWidth: 2.2,
-                  color: AppColors
-                      .darkSurfaceText,
+                  color: AppColors.darkSurfaceText,
                 ),
               )
             : Row(
-                mainAxisAlignment:
-                    MainAxisAlignment
-                        .center,
+                mainAxisAlignment: MainAxisAlignment.center,
                 children: [
                   Icon(
                     isMonitoring
-                        ? Icons
-                            .stop_circle_outlined
-                        : Icons
-                            .play_circle_outline_rounded,
+                        ? Icons.stop_circle_outlined
+                        : Icons.play_circle_outline_rounded,
                     size: 20,
-                    color: AppColors
-                        .darkSurfaceText,
+                    color: AppColors.darkSurfaceText,
                   ),
                   const SizedBox(
                     width: 8,
                   ),
                   Text(
-                    isMonitoring
-                        ? 'إيقاف المراقبة'
-                        : 'بدء المراقبة',
-                    style: AppTextStyles
-                        .buttonText
-                        .copyWith(
-                      color: AppColors
-                          .darkSurfaceText,
+                    isMonitoring ? 'إيقاف المراقبة' : 'بدء المراقبة',
+                    style: AppTextStyles.buttonText.copyWith(
+                      color: AppColors.darkSurfaceText,
                     ),
                   ),
                 ],
@@ -1144,9 +1064,8 @@ class _LatestCryEventCardState extends State<_LatestCryEventCard> {
     return StreamBuilder<List<MahdCryEvent>>(
       stream: _eventsStream,
       builder: (context, snapshot) {
-        final event = snapshot.data?.isNotEmpty == true
-            ? snapshot.data!.first
-            : null;
+        final event =
+            snapshot.data?.isNotEmpty == true ? snapshot.data!.first : null;
         String? formatPct(double? value) {
           if (value == null || !value.isFinite || value < 0 || value > 1) {
             return null;
@@ -1368,8 +1287,7 @@ class _StatTile extends StatelessWidget {
         ),
         decoration: BoxDecoration(
           color: AppColors.cardSurface,
-          borderRadius:
-              BorderRadius.circular(20),
+          borderRadius: BorderRadius.circular(20),
           boxShadow: const [
             BoxShadow(
               color: Color(0x0D785037),
@@ -1382,19 +1300,15 @@ class _StatTile extends StatelessWidget {
           children: [
             Text(
               value,
-              style: AppTextStyles.screenTitle
-                  .copyWith(
+              style: AppTextStyles.screenTitle.copyWith(
                 fontSize: 20,
-                color: valueColor ??
-                    AppColors.textPrimary,
+                color: valueColor ?? AppColors.textPrimary,
               ),
             ),
             const SizedBox(height: 4),
             Text(
               label,
-              style:
-                  AppTextStyles.featureDesc
-                      .copyWith(
+              style: AppTextStyles.featureDesc.copyWith(
                 fontSize: 11,
               ),
               textAlign: TextAlign.center,
@@ -1469,239 +1383,166 @@ class _ChildDevelopmentCardState extends State<_ChildDevelopmentCard>
 
   @override
   Widget build(BuildContext context) {
-    return StreamBuilder<
-        DocumentSnapshot<Map<String, dynamic>>>(
-      stream:
-          FirestoreService.instance.watchAccount(),
+    return StreamBuilder<DocumentSnapshot<Map<String, dynamic>>>(
+      stream: FirestoreService.instance.watchAccount(),
       builder: (context, snapshot) {
         final data = snapshot.data?.data();
 
-        final dobValue =
-            data?['childDateOfBirth'];
+        final dobValue = data?['childDateOfBirth'];
 
-        final childName =
-            (data?['childName'] as String?)
-                ?.trim();
+        final childName = (data?['childName'] as String?)?.trim();
 
         DateTime? dateOfBirth;
 
         if (dobValue is Timestamp) {
-          dateOfBirth =
-              dobValue.toDate();
+          dateOfBirth = dobValue.toDate();
         }
 
-        final ageMonths =
-            _ageInMonths(dateOfBirth);
+        final ageMonths = _ageInMonths(dateOfBirth);
 
-        final ageText =
-            _formatAge(dateOfBirth);
+        final ageText = _formatAge(dateOfBirth);
 
         return InkWell(
-          borderRadius:
-              BorderRadius.circular(24),
+          borderRadius: BorderRadius.circular(24),
           onTap: () {
             Navigator.of(context).push(
               MaterialPageRoute(
-                builder: (context) =>
-                    const ChildDevelopmentGate(),
+                builder: (context) => const ChildDevelopmentGate(),
               ),
             );
           },
           child: Container(
             width: double.infinity,
-            padding:
-                const EdgeInsets.fromLTRB(
+            padding: const EdgeInsets.fromLTRB(
               18,
               18,
               18,
               17,
             ),
             decoration: BoxDecoration(
-              color:
-                  AppColors.cardSurface,
-              borderRadius:
-                  BorderRadius.circular(
+              color: AppColors.cardSurface,
+              borderRadius: BorderRadius.circular(
                 24,
               ),
               border: Border.all(
-                color:
-                    AppColors.borderLight,
+                color: AppColors.borderLight,
               ),
               boxShadow: const [
                 BoxShadow(
-                  color:
-                      Color(0x0D785037),
+                  color: Color(0x0D785037),
                   blurRadius: 16,
-                  offset:
-                      Offset(0, 5),
+                  offset: Offset(0, 5),
                 ),
               ],
             ),
             child: Column(
-              crossAxisAlignment:
-                  CrossAxisAlignment.start,
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Row(
                   children: [
                     Container(
                       width: 48,
                       height: 48,
-                      decoration:
-                          BoxDecoration(
-                        color:
-                            AppColors.iconBg,
-                        borderRadius:
-                            BorderRadius
-                                .circular(
+                      decoration: BoxDecoration(
+                        color: AppColors.iconBg,
+                        borderRadius: BorderRadius.circular(
                           15,
                         ),
                       ),
-                      alignment:
-                          Alignment.center,
+                      alignment: Alignment.center,
                       child: const Icon(
-                        Icons
-                            .child_friendly_rounded,
+                        Icons.child_friendly_rounded,
                         size: 24,
-                        color:
-                            AppColors.primary,
+                        color: AppColors.primary,
                       ),
                     ),
-
                     const SizedBox(
                       width: 12,
                     ),
-
                     Expanded(
                       child: Column(
-                        crossAxisAlignment:
-                            CrossAxisAlignment
-                                .start,
+                        crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
                             'نمو طفلك',
-                            style:
-                                AppTextStyles
-                                    .cardTitle
-                                    .copyWith(
+                            style: AppTextStyles.cardTitle.copyWith(
                               fontSize: 15,
-                              fontWeight:
-                                  FontWeight
-                                      .w700,
+                              fontWeight: FontWeight.w700,
                             ),
                           ),
                           const SizedBox(
                             height: 3,
                           ),
                           Text(
-                            childName !=
-                                        null &&
-                                    childName
-                                        .isNotEmpty
+                            childName != null && childName.isNotEmpty
                                 ? 'عمر $childName: $ageText'
                                 : 'عمر طفلك: $ageText',
-                            style:
-                                AppTextStyles
-                                    .featureDesc
-                                    .copyWith(
+                            style: AppTextStyles.featureDesc.copyWith(
                               fontSize: 11.5,
-                              color: AppColors
-                                  .textSecondary,
-                              fontWeight:
-                                  FontWeight
-                                      .w600,
+                              color: AppColors.textSecondary,
+                              fontWeight: FontWeight.w600,
                             ),
                           ),
                         ],
                       ),
                     ),
-
                     Row(
-                      mainAxisSize:
-                          MainAxisSize.min,
+                      mainAxisSize: MainAxisSize.min,
                       children: [
                         Text(
                           'استكشفي المزيد',
-                          style:
-                              AppTextStyles
-                                  .featureDesc
-                                  .copyWith(
+                          style: AppTextStyles.featureDesc.copyWith(
                             fontSize: 10.5,
-                            color: AppColors
-                                .primary,
-                            fontWeight:
-                                FontWeight
-                                    .w700,
+                            color: AppColors.primary,
+                            fontWeight: FontWeight.w700,
                           ),
                         ),
                         const SizedBox(
                           width: 3,
                         ),
                         const Icon(
-                          Icons
-                              .chevron_left_rounded,
+                          Icons.chevron_left_rounded,
                           size: 18,
-                          color:
-                              AppColors.primary,
+                          color: AppColors.primary,
                         ),
                       ],
                     ),
                   ],
                 ),
-
                 const SizedBox(
                   height: 14,
                 ),
-
                 Container(
                   width: double.infinity,
-                  padding:
-                      const EdgeInsets.all(
+                  padding: const EdgeInsets.all(
                     13,
                   ),
                   decoration: BoxDecoration(
-                    color: AppColors
-                        .backgroundCream,
-                    borderRadius:
-                        BorderRadius.circular(
+                    color: AppColors.backgroundCream,
+                    borderRadius: BorderRadius.circular(
                       16,
                     ),
                   ),
                   child: Column(
-                    crossAxisAlignment:
-                        CrossAxisAlignment
-                            .start,
+                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Row(
                         children: [
-                          const Icon(
-                            Icons
-                                .auto_awesome_rounded,
-                            size: 16,
-                            color:
-                                AppColors.primary,
-                          ),
                           const SizedBox(
                             width: 6,
                           ),
                           Text(
                             'نشاط مقترح لهذا العمر',
-                            style:
-                                AppTextStyles
-                                    .cardTitle
-                                    .copyWith(
+                            style: AppTextStyles.cardTitle.copyWith(
                               fontSize: 11.5,
-                              fontWeight:
-                                  FontWeight
-                                      .w700,
+                              fontWeight: FontWeight.w700,
                             ),
                           ),
                         ],
                       ),
-
                       const SizedBox(
                         height: 7,
                       ),
-
                       _FeaturedActivityText(ageMonths: ageMonths),
                     ],
                   ),
@@ -1760,12 +1601,10 @@ class _WhiteNoiseCard extends StatefulWidget {
   const _WhiteNoiseCard();
 
   @override
-  State<_WhiteNoiseCard> createState() =>
-      _WhiteNoiseCardState();
+  State<_WhiteNoiseCard> createState() => _WhiteNoiseCardState();
 }
 
-class _WhiteNoiseCardState
-    extends State<_WhiteNoiseCard> {
+class _WhiteNoiseCardState extends State<_WhiteNoiseCard> {
   bool _isWhiteNoiseOn = false;
 
   @override
@@ -1773,107 +1612,86 @@ class _WhiteNoiseCardState
     return Opacity(
       opacity: 0.45,
       child: Container(
-      padding: const EdgeInsets.symmetric(
-        horizontal: 16,
-        vertical: 14,
-      ),
-      decoration: BoxDecoration(
-        color: AppColors.cardSurface,
-        borderRadius:
-            BorderRadius.circular(22),
-        boxShadow: const [
-          BoxShadow(
-            color: Color(0x0D785037),
-            blurRadius: 14,
-            offset: Offset(0, 4),
-          ),
-        ],
-      ),
-      child: Row(
-        crossAxisAlignment:
-            CrossAxisAlignment.center,
-        children: [
-          Container(
-            width: 44,
-            height: 44,
-            decoration: BoxDecoration(
-              color: _isWhiteNoiseOn
-                  ? const Color(
-                      0xFFFDEADF,
-                    )
-                  : const Color(
-                      0xFFF5EFEA,
-                    ),
-              borderRadius:
-                  BorderRadius.circular(
-                14,
+        padding: const EdgeInsets.symmetric(
+          horizontal: 16,
+          vertical: 14,
+        ),
+        decoration: BoxDecoration(
+          color: AppColors.cardSurface,
+          borderRadius: BorderRadius.circular(22),
+          boxShadow: const [
+            BoxShadow(
+              color: Color(0x0D785037),
+              blurRadius: 14,
+              offset: Offset(0, 4),
+            ),
+          ],
+        ),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.center,
+          children: [
+            Container(
+              width: 44,
+              height: 44,
+              decoration: BoxDecoration(
+                color: _isWhiteNoiseOn
+                    ? const Color(
+                        0xFFFDEADF,
+                      )
+                    : const Color(
+                        0xFFF5EFEA,
+                      ),
+                borderRadius: BorderRadius.circular(
+                  14,
+                ),
+              ),
+              alignment: Alignment.center,
+              child: Icon(
+                Icons.graphic_eq_rounded,
+                size: 22,
+                color: _isWhiteNoiseOn
+                    ? AppColors.primary
+                    : AppColors.textSecondary,
               ),
             ),
-            alignment: Alignment.center,
-            child: Icon(
-              Icons.graphic_eq_rounded,
-              size: 22,
-              color: _isWhiteNoiseOn
-                  ? AppColors.primary
-                  : AppColors
-                      .textSecondary,
-            ),
-          ),
-
-          const SizedBox(width: 12),
-
-          Expanded(
-            child: Column(
-              crossAxisAlignment:
-                  CrossAxisAlignment.start,
-              mainAxisSize:
-                  MainAxisSize.min,
-              children: [
-                Text(
-                  'الضوضاء البيضاء',
-                  style: AppTextStyles
-                      .cardTitle
-                      .copyWith(
-                    fontSize: 14,
-                    fontWeight:
-                        FontWeight.w600,
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    'الضوضاء البيضاء',
+                    style: AppTextStyles.cardTitle.copyWith(
+                      fontSize: 14,
+                      fontWeight: FontWeight.w600,
+                    ),
                   ),
-                ),
-                const SizedBox(
-                  height: 3,
-                ),
-                Text(
-                  _isWhiteNoiseOn
-                      ? 'قيد التشغيل'
-                      : 'متاحة في GP2',
-                  style: AppTextStyles
-                      .featureDesc
-                      .copyWith(
-                    fontSize: 11,
-                    color: _isWhiteNoiseOn
-                        ? AppColors.primary
-                        : AppColors
-                            .textSecondary,
+                  const SizedBox(
+                    height: 3,
                   ),
-                ),
-              ],
+                  Text(
+                    _isWhiteNoiseOn ? 'قيد التشغيل' : 'متاحة في GP2',
+                    style: AppTextStyles.featureDesc.copyWith(
+                      fontSize: 11,
+                      color: _isWhiteNoiseOn
+                          ? AppColors.primary
+                          : AppColors.textSecondary,
+                    ),
+                  ),
+                ],
+              ),
             ),
-          ),
-
-          Switch(
-            value: _isWhiteNoiseOn,
-            onChanged: null,
-            activeThumbColor:
-                Colors.white,
-            activeTrackColor:
-                AppColors.primary,
-            inactiveThumbColor:
-                Colors.white,
-            inactiveTrackColor:
-                AppColors.borderBeige,
-          ),
-        ],
-      ),
+            Switch(
+              value: _isWhiteNoiseOn,
+              onChanged: null,
+              activeThumbColor: Colors.white,
+              activeTrackColor: AppColors.primary,
+              inactiveThumbColor: Colors.white,
+              inactiveTrackColor: AppColors.borderBeige,
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -1891,8 +1709,7 @@ class _PrivacyNote extends StatelessWidget {
       ),
       decoration: BoxDecoration(
         color: const Color(0xFFF6EFE7),
-        borderRadius:
-            BorderRadius.circular(20),
+        borderRadius: BorderRadius.circular(20),
       ),
       child: Row(
         children: [
@@ -1905,8 +1722,7 @@ class _PrivacyNote extends StatelessWidget {
           Expanded(
             child: Text(
               'لا يُرفع أي تسجيل صوتي — تُرسل النتائج فقط',
-              style: AppTextStyles.helperText
-                  .copyWith(
+              style: AppTextStyles.helperText.copyWith(
                 fontSize: 12,
                 color: AppColors.textHelper,
               ),
@@ -1915,8 +1731,7 @@ class _PrivacyNote extends StatelessWidget {
           const Icon(
             Icons.chevron_left,
             size: 16,
-            color:
-                AppColors.borderBeige,
+            color: AppColors.borderBeige,
           ),
         ],
       ),
@@ -1959,20 +1774,17 @@ class _MahdBottomNav extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      decoration:
-          const BoxDecoration(
+      decoration: const BoxDecoration(
         color: AppColors.cardSurface,
         border: Border(
           top: BorderSide(
-            color:
-                AppColors.borderMedium,
+            color: AppColors.borderMedium,
             width: 1,
           ),
         ),
         boxShadow: [
           BoxShadow(
-            color:
-                Color(0x14785037),
+            color: Color(0x14785037),
             blurRadius: 20,
             offset: Offset(
               0,
@@ -1984,8 +1796,7 @@ class _MahdBottomNav extends StatelessWidget {
       child: SafeArea(
         top: false,
         child: Padding(
-          padding:
-              const EdgeInsets.symmetric(
+          padding: const EdgeInsets.symmetric(
             vertical: 8,
           ),
           child: Row(
@@ -1993,10 +1804,8 @@ class _MahdBottomNav extends StatelessWidget {
               _items.length,
               (i) => _NavTile(
                 item: _items[i],
-                isSelected:
-                    i == currentIndex,
-                onTap: () =>
-                    onTap(i),
+                isSelected: i == currentIndex,
+                onTap: () => onTap(i),
               ),
             ),
           ),
@@ -2029,37 +1838,27 @@ class _NavTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final color = isSelected
-        ? AppColors.primary
-        : AppColors.textSecondary;
+    final color = isSelected ? AppColors.primary : AppColors.textSecondary;
 
     return Expanded(
       child: GestureDetector(
         onTap: onTap,
-        behavior:
-            HitTestBehavior.opaque,
+        behavior: HitTestBehavior.opaque,
         child: Column(
-          mainAxisSize:
-              MainAxisSize.min,
+          mainAxisSize: MainAxisSize.min,
           children: [
             AnimatedContainer(
-              duration:
-                  const Duration(
+              duration: const Duration(
                 milliseconds: 200,
               ),
-              padding:
-                  const EdgeInsets
-                      .symmetric(
+              padding: const EdgeInsets.symmetric(
                 horizontal: 14,
                 vertical: 6,
               ),
               decoration: isSelected
                   ? BoxDecoration(
-                      color:
-                          AppColors.iconBg,
-                      borderRadius:
-                          BorderRadius
-                              .circular(
+                      color: AppColors.iconBg,
+                      borderRadius: BorderRadius.circular(
                         12,
                       ),
                     )
@@ -2075,14 +1874,10 @@ class _NavTile extends StatelessWidget {
             ),
             Text(
               item.label,
-              style: AppTextStyles
-                  .helperText
-                  .copyWith(
+              style: AppTextStyles.helperText.copyWith(
                 fontSize: 10.5,
                 color: color,
-                fontWeight: isSelected
-                    ? FontWeight.w600
-                    : FontWeight.w400,
+                fontWeight: isSelected ? FontWeight.w600 : FontWeight.w400,
               ),
             ),
           ],
