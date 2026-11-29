@@ -121,12 +121,8 @@ class _HomeScreenState extends State<HomeScreen> {
     });
 
     try {
-      // Request OS notification permission if cry alerts are enabled so
-      // heads-up alerts can appear immediately during monitoring.
-      await MahdNotificationService.instance
-          .ensureCryAlertPermissionIfEnabled();
-
-      // Start the real microphone stream first.
+      // Start the real microphone stream first while the Activity is cleanly
+      // focused (avoids Android/Huawei permission-dialog conflicts).
       // A Firestore session is created only if microphone startup succeeds.
       await AudioMonitoringService.instance.startMonitoring();
 
@@ -142,6 +138,12 @@ class _HomeScreenState extends State<HomeScreen> {
         _isMonitoring = true;
         _startElapsedTimer();
       });
+
+      // Request OS notification permission asynchronously after monitoring has
+      // started so it never blocks or breaks microphone startup.
+      unawaited(
+        MahdNotificationService.instance.ensureCryAlertPermissionIfEnabled(),
+      );
     } on AudioMonitoringPermissionException {
       if (!mounted) {
         return;

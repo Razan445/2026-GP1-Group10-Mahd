@@ -80,8 +80,17 @@ class AudioMonitoringService {
       }
 
       // Start the microphone foreground service while the app is visible.
-      // Android requires this before background microphone monitoring.
-      await MonitoringForegroundService.instance.start();
+      // On restricted OEM ROMs (e.g. Huawei EMUI) where the foreground service
+      // may be denied, log a warning and continue foreground audio capture so
+      // monitoring still starts reliably.
+      try {
+        await MonitoringForegroundService.instance.start();
+      } catch (fgError) {
+        debugPrint(
+          'MAHD FOREGROUND: Service start unavailable, continuing in-app '
+          'monitoring: $fgError',
+        );
+      }
 
       final controller = StreamController<Uint8List>.broadcast();
       _audioController = controller;
@@ -141,6 +150,14 @@ class AudioMonitoringService {
   Future<void> _startRecorderStream(
     StreamController<Uint8List> controller,
   ) async {
+    try {
+      if (await _recorder.isRecording()) {
+        await _recorder.stop();
+      }
+    } catch (_) {
+      // Ignore stale recorder state cleanup errors before starting fresh.
+    }
+
     final recorderStream = await _recorder.startStream(
       const RecordConfig(
         encoder: AudioEncoder.pcm16bits,
@@ -286,7 +303,11 @@ class AudioMonitoringService {
     try {
       // Never attempt background microphone recovery if the
       // required Android foreground service is no longer running.
+      final lifecycleState = WidgetsBinding.instance.lifecycleState;
+      final isAppInForeground = lifecycleState == null ||
+          lifecycleState == AppLifecycleState.resumed;
       if (MonitoringForegroundService.instance.isSupported &&
+          !isAppInForeground &&
           !await FlutterForegroundTaskBridge.isServiceRunning()) {
         debugPrint(
           'MAHD AUDIO: Foreground service unavailable. '

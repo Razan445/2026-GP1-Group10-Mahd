@@ -66,9 +66,20 @@ class MahdNotificationService with WidgetsBindingObserver {
 
     if (_supportedDevice) {
       try {
-        tz_data.initializeTimeZones();
-        final locationName = await FlutterTimezone.getLocalTimezone();
-        tz.setLocalLocation(tz.getLocation(locationName));
+        try {
+          tz_data.initializeTimeZones();
+          final locationName = await FlutterTimezone.getLocalTimezone();
+          tz.setLocalLocation(tz.getLocation(locationName));
+        } catch (tzError) {
+          // Never let an OEM timezone string (e.g. Huawei EMUI) prevent the
+          // local notifications plugin from initializing.
+          debugPrint('Mahd timezone fallback: $tzError');
+          try {
+            tz.setLocalLocation(tz.getLocation('Asia/Riyadh'));
+          } catch (_) {
+            tz.setLocalLocation(tz.UTC);
+          }
+        }
 
         final launch = await _plugin.getNotificationAppLaunchDetails();
         if (launch?.didNotificationLaunchApp == true) {
@@ -93,6 +104,32 @@ class MahdNotificationService with WidgetsBindingObserver {
             }
           },
         );
+
+        if (defaultTargetPlatform == TargetPlatform.android) {
+          final android = _plugin.resolvePlatformSpecificImplementation<
+              AndroidFlutterLocalNotificationsPlugin>();
+          await android?.createNotificationChannel(
+            const AndroidNotificationChannel(
+              _cryChannelId,
+              'تنبيهات البكاء',
+              description: 'تنبيهات بكاء الطفل المكتشف فعليًا',
+              importance: Importance.max,
+              playSound: true,
+              enableVibration: true,
+            ),
+          );
+          await android?.createNotificationChannel(
+            const AndroidNotificationChannel(
+              _reminderChannelId,
+              'التذكيرات',
+              description: 'تنبيهات التذكيرات المجدولة في مهد',
+              importance: Importance.high,
+              playSound: true,
+              enableVibration: true,
+            ),
+          );
+        }
+
         _nativeReady = true;
 
         // Existing pending alarms must not survive an upgrade when calendar
@@ -469,9 +506,14 @@ class MahdNotificationService with WidgetsBindingObserver {
 
   /// Requests OS notification permission when cry alerts are enabled so
   /// monitoring sessions can surface heads-up cry banners immediately.
+  /// Never throws so it cannot block monitoring startup on any Android OEM.
   Future<void> ensureCryAlertPermissionIfEnabled() async {
-    if (!await LocalSettingsService.instance.getCryAlertsEnabled()) return;
-    await requestNotificationPermission();
+    try {
+      if (!await LocalSettingsService.instance.getCryAlertsEnabled()) return;
+      await requestNotificationPermission();
+    } catch (error) {
+      debugPrint('Mahd ensure cry alert permission: $error');
+    }
   }
 
   /// Show a system alert immediately after a *real* inference result, without
