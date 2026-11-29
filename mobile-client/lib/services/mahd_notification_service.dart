@@ -81,10 +81,14 @@ class MahdNotificationService with WidgetsBindingObserver {
           }
         }
 
-        final launch = await _plugin.getNotificationAppLaunchDetails();
-        if (launch?.didNotificationLaunchApp == true) {
-          _pendingColdStartDestination =
-              _destinationForPayload(launch?.notificationResponse?.payload);
+        try {
+          final launch = await _plugin.getNotificationAppLaunchDetails();
+          if (launch?.didNotificationLaunchApp == true) {
+            _pendingColdStartDestination =
+                _destinationForPayload(launch?.notificationResponse?.payload);
+          }
+        } catch (launchError) {
+          debugPrint('Mahd notification launch details: $launchError');
         }
 
         const settings = InitializationSettings(
@@ -104,33 +108,36 @@ class MahdNotificationService with WidgetsBindingObserver {
             }
           },
         );
+        _nativeReady = true;
 
         if (defaultTargetPlatform == TargetPlatform.android) {
-          final android = _plugin.resolvePlatformSpecificImplementation<
-              AndroidFlutterLocalNotificationsPlugin>();
-          await android?.createNotificationChannel(
-            const AndroidNotificationChannel(
-              _cryChannelId,
-              'تنبيهات البكاء',
-              description: 'تنبيهات بكاء الطفل المكتشف فعليًا',
-              importance: Importance.max,
-              playSound: true,
-              enableVibration: true,
-            ),
-          );
-          await android?.createNotificationChannel(
-            const AndroidNotificationChannel(
-              _reminderChannelId,
-              'التذكيرات',
-              description: 'تنبيهات التذكيرات المجدولة في مهد',
-              importance: Importance.high,
-              playSound: true,
-              enableVibration: true,
-            ),
-          );
+          try {
+            final android = _plugin.resolvePlatformSpecificImplementation<
+                AndroidFlutterLocalNotificationsPlugin>();
+            await android?.createNotificationChannel(
+              const AndroidNotificationChannel(
+                _cryChannelId,
+                'تنبيهات البكاء',
+                description: 'تنبيهات بكاء الطفل المكتشف فعليًا',
+                importance: Importance.max,
+                playSound: true,
+                enableVibration: true,
+              ),
+            );
+            await android?.createNotificationChannel(
+              const AndroidNotificationChannel(
+                _reminderChannelId,
+                'التذكيرات',
+                description: 'تنبيهات التذكيرات المجدولة في مهد',
+                importance: Importance.high,
+                playSound: true,
+                enableVibration: true,
+              ),
+            );
+          } catch (channelError) {
+            debugPrint('Mahd notification channels: $channelError');
+          }
         }
-
-        _nativeReady = true;
 
         // Existing pending alarms must not survive an upgrade when calendar
         // reminders are disabled, even before an account snapshot arrives.
