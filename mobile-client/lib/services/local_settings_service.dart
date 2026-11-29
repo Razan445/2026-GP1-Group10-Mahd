@@ -23,11 +23,14 @@ class LocalSettingsService {
   static const String _reminderEnabledSinceKey =
       'reminderAlertsEnabledSince';
 
+  // Cry alerts are enabled by default so caregivers immediately receive
+  // real-time alerts when monitoring starts; they can still be turned off
+  // explicitly in Settings.
   Future<bool> getCryAlertsEnabled() async {
     return await _preferences.getBool(
           _cryAlertsKey,
         ) ??
-        false;
+        true;
   }
 
   // Compatibility with any existing code that reads the old environment
@@ -44,12 +47,13 @@ class LocalSettingsService {
         true;
   }
 
-  // Disabled by default until the caregiver enables calendar reminders.
+  // Enabled by default so caregivers immediately receive scheduled reminder
+  // notifications; can still be disabled explicitly in Settings.
   Future<bool> getReminderAlertsEnabled() async {
     return await _preferences.getBool(
           _reminderAlertsKey,
         ) ??
-        false;
+        true;
   }
 
   // Prevent alerts due while reminders were disabled from appearing as

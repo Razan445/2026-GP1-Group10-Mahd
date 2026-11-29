@@ -30,7 +30,7 @@ class CryDetectionService {
 
   int _windowSamples = 16000;
   int _totalSeconds = 5;
-  int _alertSeconds = 2;
+  int _alertSeconds = 3;
   double _threshold = 2.900390625;
   String _inputAudioName = 'audio';
   String _inputOkName = 'ok';
@@ -56,7 +56,7 @@ class CryDetectionService {
 
     _windowSamples = (meta['window_samples'] as num?)?.toInt() ?? 16000;
     _totalSeconds = (meta['total_seconds'] as num?)?.toInt() ?? 5;
-    _alertSeconds = (meta['alert_seconds'] as num?)?.toInt() ?? 2;
+    _alertSeconds = (meta['alert_seconds'] as num?)?.toInt() ?? 3;
     _threshold = (meta['threshold'] as num?)?.toDouble() ?? 2.900390625;
     _inputAudioName = (meta['input_audio_name'] as String?) ?? 'audio';
     _inputOkName = (meta['input_ok_name'] as String?) ?? 'ok';

@@ -162,22 +162,51 @@ class _HistoryScreenState extends State<HistoryScreen> {
                   return Center(child: Text('تعذر تحميل سجل المراقبة'));
                 }
                 final events = (snapshot.data ?? const <MahdCryEvent>[])
-                    .map((item) => HistoryEvent(
-                          type: HistoryEventType.cry,
-                          title: 'بكاء - ${mahdCryLabelArabic(item.cause)}',
-                          description: '',
-                          timestamp: item.detectedAt,
-                          confidence: item.confidence == null
-                              ? null
-                              : _confidenceLabel(item.confidence!),
-                          temperature: item.temperature == null
-                              ? null
-                              : '${ArabicNumberFormatter.toArabic(item.temperature.toString())}°م',
-                          humidity: item.humidity == null
-                              ? null
-                              : '${ArabicNumberFormatter.toArabic(item.humidity.toString())}٪',
-                        ))
-                    .toList(growable: false);
+                    .map((item) {
+                  final isUnclassified =
+                      item.cause.trim().toLowerCase() == 'unclassified';
+                  final hasSecondary = !isUnclassified &&
+                      item.secondaryCause != null &&
+                      item.secondaryCause!.trim().isNotEmpty;
+
+                  String title;
+                  String? badgeConfidence;
+
+                  if (isUnclassified) {
+                    title = 'بكاء - السبب غير محدد';
+                    badgeConfidence = null;
+                  } else if (hasSecondary) {
+                    final primaryPct = item.confidence != null
+                        ? ' (${_confidenceLabel(item.confidence!)})'
+                        : '';
+                    final secondaryPct = item.secondaryConfidence != null
+                        ? ' (${_confidenceLabel(item.secondaryConfidence!)})'
+                        : '';
+                    title =
+                        'بكاء - ${mahdCryLabelArabic(item.cause)}$primaryPct '
+                        'أو ${mahdCryLabelArabic(item.secondaryCause!)}$secondaryPct';
+                    badgeConfidence = null;
+                  } else {
+                    title = 'بكاء - ${mahdCryLabelArabic(item.cause)}';
+                    badgeConfidence = item.confidence == null
+                        ? null
+                        : _confidenceLabel(item.confidence!);
+                  }
+
+                  return HistoryEvent(
+                    type: HistoryEventType.cry,
+                    title: title,
+                    description: '',
+                    timestamp: item.detectedAt,
+                    confidence: badgeConfidence,
+                    temperature: item.temperature == null
+                        ? null
+                        : '${ArabicNumberFormatter.toArabic(item.temperature.toString())}°م',
+                    humidity: item.humidity == null
+                        ? null
+                        : '${ArabicNumberFormatter.toArabic(item.humidity.toString())}٪',
+                  );
+                }).toList(growable: false);
                 return events.isEmpty
                     ? const _EmptyState()
                     : _HistoryList(events: events);

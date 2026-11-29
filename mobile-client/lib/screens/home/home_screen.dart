@@ -121,8 +121,11 @@ class _HomeScreenState extends State<HomeScreen> {
     });
 
     try {
-      // Notification permission is requested when alerts are enabled
-      // in Settings. Starting monitoring requires microphone access.
+      // Request OS notification permission if cry alerts are enabled so
+      // heads-up alerts can appear immediately during monitoring.
+      await MahdNotificationService.instance
+          .ensureCryAlertPermissionIfEnabled();
+
       // Start the real microphone stream first.
       // A Firestore session is created only if microphone startup succeeds.
       await AudioMonitoringService.instance.startMonitoring();
@@ -1142,13 +1145,25 @@ class _LatestCryEventCardState extends State<_LatestCryEventCard> {
         final event = snapshot.data?.isNotEmpty == true
             ? snapshot.data!.first
             : null;
-        final confidence = event?.confidence;
-        final confidenceText = confidence == null ||
-                !confidence.isFinite || confidence < 0 || confidence > 1
-            ? null
-            : ArabicNumberFormatter.toArabic(
-                '${(confidence * 100).toStringAsFixed(1)}٪',
-              );
+        String? formatPct(double? value) {
+          if (value == null || !value.isFinite || value < 0 || value > 1) {
+            return null;
+          }
+          return ArabicNumberFormatter.toArabic(
+            '${(value * 100).toStringAsFixed(1)}٪',
+          );
+        }
+
+        final isUnclassified =
+            event != null && event.cause.trim().toLowerCase() == 'unclassified';
+        final hasSecondary = event != null &&
+            !isUnclassified &&
+            event.secondaryCause != null &&
+            event.secondaryCause!.trim().isNotEmpty;
+        final confidenceText =
+            isUnclassified ? null : formatPct(event?.confidence);
+        final secondaryConfidenceText =
+            hasSecondary ? formatPct(event.secondaryConfidence) : null;
 
         return Container(
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
@@ -1221,29 +1236,49 @@ class _LatestCryEventCardState extends State<_LatestCryEventCard> {
                     color: AppColors.backgroundCream,
                     borderRadius: BorderRadius.circular(12),
                   ),
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      Flexible(
-                        child: Text(
-                          'السبب المحتمل: ${mahdCryLabelArabic(event.cause)}',
+                  child: isUnclassified
+                      ? Text(
+                          'السبب غير محدد',
                           style: AppTextStyles.featureDesc.copyWith(
                             fontSize: 11.5,
                             color: AppColors.textPrimary,
                           ),
-                        ),
-                      ),
-                      if (confidenceText != null)
-                        Text(
-                          'الثقة: $confidenceText',
-                          style: AppTextStyles.cardTitle.copyWith(
-                            fontSize: 11.5,
-                            fontWeight: FontWeight.w600,
-                            color: AppColors.primary,
-                          ),
-                        ),
-                    ],
-                  ),
+                        )
+                      : hasSecondary
+                          ? Text(
+                              'الأقرب احتمالاً: '
+                              '${mahdCryLabelArabic(event.cause)}'
+                              '${confidenceText != null ? ' ($confidenceText)' : ''} '
+                              'أو ${mahdCryLabelArabic(event.secondaryCause!)}'
+                              '${secondaryConfidenceText != null ? ' ($secondaryConfidenceText)' : ''}',
+                              style: AppTextStyles.featureDesc.copyWith(
+                                fontSize: 11.5,
+                                color: AppColors.textPrimary,
+                              ),
+                            )
+                          : Row(
+                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                              children: [
+                                Flexible(
+                                  child: Text(
+                                    'السبب المحتمل: ${mahdCryLabelArabic(event.cause)}',
+                                    style: AppTextStyles.featureDesc.copyWith(
+                                      fontSize: 11.5,
+                                      color: AppColors.textPrimary,
+                                    ),
+                                  ),
+                                ),
+                                if (confidenceText != null)
+                                  Text(
+                                    'الثقة: $confidenceText',
+                                    style: AppTextStyles.cardTitle.copyWith(
+                                      fontSize: 11.5,
+                                      fontWeight: FontWeight.w600,
+                                      color: AppColors.primary,
+                                    ),
+                                  ),
+                              ],
+                            ),
                 ),
               ],
             ],

@@ -32,7 +32,7 @@ class MahdNotificationService with WidgetsBindingObserver {
       MahdNotificationService._();
 
   static const String _reminderChannelId = 'mahd_calendar_reminders';
-  static const String _cryChannelId = 'mahd_cry_alerts';
+  static const String _cryChannelId = 'mahd_cry_alerts_v2';
 
   final FlutterLocalNotificationsPlugin _plugin =
       FlutterLocalNotificationsPlugin();
@@ -148,15 +148,27 @@ class MahdNotificationService with WidgetsBindingObserver {
 }
 
   Future<bool> requestNotificationPermission() async {
-    if (!_supportedDevice) return false;
+    // On Web/desktop there is no native mobile notification permission prompt;
+    // allow the preference toggle to save without showing a false denial error.
+    if (!_supportedDevice) return true;
     if (!_nativeReady) return false;
     try {
       if (defaultTargetPlatform == TargetPlatform.android) {
-        return await _plugin
-                .resolvePlatformSpecificImplementation<
-                    AndroidFlutterLocalNotificationsPlugin>()
-                ?.requestNotificationsPermission() ??
-            false;
+        final android = _plugin.resolvePlatformSpecificImplementation<
+            AndroidFlutterLocalNotificationsPlugin>();
+        if (android == null) return true;
+
+        // Check actual OS notification status first (fixes Android 10-12 and
+        // Huawei EMUI/HarmonyOS where requestNotificationsPermission() returns
+        // null/false even when notifications are already enabled).
+        final alreadyEnabled = await android.areNotificationsEnabled();
+        if (alreadyEnabled == true) return true;
+
+        final granted = await android.requestNotificationsPermission();
+        if (granted == true) return true;
+
+        final enabledAfterRequest = await android.areNotificationsEnabled();
+        return enabledAfterRequest ?? (granted ?? false);
       }
       return await _plugin
               .resolvePlatformSpecificImplementation<
@@ -455,6 +467,13 @@ class MahdNotificationService with WidgetsBindingObserver {
     );
   }
 
+  /// Requests OS notification permission when cry alerts are enabled so
+  /// monitoring sessions can surface heads-up cry banners immediately.
+  Future<void> ensureCryAlertPermissionIfEnabled() async {
+    if (!await LocalSettingsService.instance.getCryAlertsEnabled()) return;
+    await requestNotificationPermission();
+  }
+
   /// Show a system alert immediately after a *real* inference result, without
   /// waiting for Firestore networking. This is why GP1 does not need FCM.
   Future<void> showRealCryLocal({
@@ -478,10 +497,16 @@ class MahdNotificationService with WidgetsBindingObserver {
           _cryChannelId,
           'تنبيهات البكاء',
           channelDescription: 'تنبيهات بكاء الطفل المكتشف فعليًا',
-          importance: Importance.high,
-          priority: Priority.high,
+          importance: Importance.max,
+          priority: Priority.max,
+          playSound: true,
+          enableVibration: true,
         ),
-        iOS: DarwinNotificationDetails(),
+        iOS: DarwinNotificationDetails(
+          presentAlert: true,
+          presentBanner: true,
+          presentSound: true,
+        ),
       ),
       payload: 'cry|$eventId',
     );
