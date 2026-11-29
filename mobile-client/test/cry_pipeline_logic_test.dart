@@ -1,7 +1,9 @@
+import 'dart:math' as math;
 import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mahd_app/services/cry_pipeline_logic.dart';
+import 'package:mahd_app/services/log_mel_extractor.dart';
 
 void main() {
   group('Policy P0 silence trimming & windowing', () {
@@ -90,6 +92,50 @@ void main() {
         decision.formatArabicNotificationBody(),
         'الطفل يبكي — السبب غير محدد',
       );
+    });
+  });
+
+  group('LogMelExtractor & Softmax (Lightweight 2D-CNN)', () {
+    test('extracts finite [64 x 201] tensor matching CNN input shape', () {
+      final extractor = LogMelExtractor(
+        sampleRate: 16000,
+        windowSamples: 32000,
+        nMels: 64,
+        nFrames: 201,
+        nFft: 512,
+        hopLength: 160,
+        mu: List<double>.filled(64, -35.0),
+        sd: List<double>.filled(64, 25.0),
+      );
+
+      // 2.0 s 1000 Hz sine wave
+      final sine = Float32List(32000);
+      for (int i = 0; i < sine.length; i++) {
+        sine[i] = math.sin(2.0 * math.pi * 1000.0 * i / 16000.0);
+      }
+
+      final features = extractor.extract(sine);
+      expect(features.length, 64 * 201);
+      expect(features.every((v) => v.isFinite), isTrue);
+
+      // Energy at 1000 Hz should peak in lower-mid mel bands (~band 15..25),
+      // significantly higher than the highest mel band (band 63 near 8 kHz).
+      double midEnergy = 0.0;
+      double highEnergy = 0.0;
+      for (int t = 10; t < 190; t++) {
+        midEnergy += features[20 * 201 + t];
+        highEnergy += features[63 * 201 + t];
+      }
+      expect(midEnergy, greaterThan(highEnergy));
+    });
+
+    test('softmaxLogits produces valid probability distribution summing to 1', () {
+      final probs = softmaxLogits([2.0, 1.0, 0.1, -1.0, -2.0]);
+      expect(probs.length, 5);
+      final sum = probs.reduce((a, b) => a + b);
+      expect(sum, closeTo(1.0, 1e-6));
+      expect(probs[0], greaterThan(probs[1]));
+      expect(probs.every((p) => p >= 0.0 && p <= 1.0), isTrue);
     });
   });
 }

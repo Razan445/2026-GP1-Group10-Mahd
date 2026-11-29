@@ -20,7 +20,7 @@ import 'monitoring_service.dart';
 /// [4] Episode Audio Collection (2–6 s from RAM Ring Buffer) + Policy P0
 ///     (-70 dB silence trim + 1–3 windows of 2.0 s with zero-padding).
 /// [5] Stage 2: Cry Cause Classification via [CryCauseClassifier]
-///     (currently DistilHuBERT; swap in Lightweight 2D-CNN in one place later).
+///     (Lightweight 2D-CNN `mahd_cnn_fp32.onnx`, Log-Mel 1x64x201 -> Softmax).
 /// [6] Soft Voting + 3-Tier Confidence Gate (70% threshold).
 /// [7] Single local notification + structured Firestore record (no audio) +
 ///     episode-aware cooldown + immediate RAM wipe of episode audio.
