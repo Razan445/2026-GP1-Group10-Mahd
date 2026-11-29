@@ -30,6 +30,50 @@ class ArabicNumberFormatter {
     return result;
   }
 
+  /// Converts Arabic-Indic digits (٠-٩), Eastern Arabic digits (۰-۹), and
+  /// Arabic/comma decimal separators (٫, ,) to standard Western numeric form.
+  ///
+  /// Example:
+  ///  "٦٧٫٥" -> "67.5"
+  ///  "٤٣"   -> "43"
+  static String toWestern(String value) {
+    var result = value.trim();
+
+    _arabicDigits.forEach((western, arabic) {
+      result = result.replaceAll(arabic, western);
+    });
+
+    const persianDigits = {
+      '۰': '0',
+      '۱': '1',
+      '۲': '2',
+      '۳': '3',
+      '۴': '4',
+      '۵': '5',
+      '۶': '6',
+      '۷': '7',
+      '۸': '8',
+      '۹': '9',
+    };
+    persianDigits.forEach((persian, western) {
+      result = result.replaceAll(persian, western);
+    });
+
+    return result.replaceAll('٫', '.').replaceAll(',', '.');
+  }
+
+  /// Parses a positive finite double from Western or Arabic-Indic numerals.
+  /// Returns `null` if empty, non-numeric, NaN/infinite, or `<= 0`.
+  static double? parsePositiveDouble(String value) {
+    final normalized = toWestern(value);
+    if (normalized.isEmpty) return null;
+    final parsed = double.tryParse(normalized);
+    if (parsed == null || !parsed.isFinite || parsed <= 0) {
+      return null;
+    }
+    return parsed;
+  }
+
   /// Converts Western digits to Arabic digits and replaces
   /// the Western percent sign with the Arabic percent sign.
   ///

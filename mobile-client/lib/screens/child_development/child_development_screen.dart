@@ -389,11 +389,11 @@ class _ChildDevelopmentScreenState extends State<ChildDevelopmentScreen>
   Future<void> _saveMeasurements() async {
     FocusScope.of(context).unfocus();
 
-    final heightText = _heightController.text.trim().replaceAll(',', '.');
+    final heightText = _heightController.text.trim();
 
-    final weightText = _weightController.text.trim().replaceAll(',', '.');
+    final weightText = _weightController.text.trim();
 
-    final headText = _headController.text.trim().replaceAll(',', '.');
+    final headText = _headController.text.trim();
 
     if (heightText.isEmpty || weightText.isEmpty || headText.isEmpty) {
       AppSnackBar.show(
@@ -405,11 +405,12 @@ class _ChildDevelopmentScreenState extends State<ChildDevelopmentScreen>
       return;
     }
 
-    final height = double.tryParse(heightText);
+    final height = ArabicNumberFormatter.parsePositiveDouble(heightText);
 
-    final weight = double.tryParse(weightText);
+    final weight = ArabicNumberFormatter.parsePositiveDouble(weightText);
 
-    final headCircumference = double.tryParse(headText);
+    final headCircumference =
+        ArabicNumberFormatter.parsePositiveDouble(headText);
 
     if (height == null || weight == null || headCircumference == null) {
       AppSnackBar.show(
