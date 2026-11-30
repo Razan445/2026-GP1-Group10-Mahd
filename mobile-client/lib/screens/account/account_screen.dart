@@ -288,10 +288,9 @@ class _AccountScreenState extends State<AccountScreen> {
                 child: InkWell(
                   borderRadius: BorderRadius.circular(18),
                   onTap: () {
-                    AppSnackBar.show(
-                      context,
-                      'سيتم ربط تغيير كلمة المرور لاحقًا',
-                      type: AppSnackBarType.info,
+                    showDialog<void>(
+                      context: context,
+                      builder: (_) => const _ChangePasswordDialog(),
                     );
                   },
                   child: Ink(
@@ -389,6 +388,225 @@ class _BackButton extends StatelessWidget {
           color: AppColors.textPrimary,
           size: 22,
         ),
+      ),
+    );
+  }
+}
+
+
+// ────────────────────────────────────────────────────────────────
+// Change password (Firebase Authentication)
+// ────────────────────────────────────────────────────────────────
+class _ChangePasswordDialog extends StatefulWidget {
+  const _ChangePasswordDialog();
+
+  @override
+  State<_ChangePasswordDialog> createState() => _ChangePasswordDialogState();
+}
+
+class _ChangePasswordDialogState extends State<_ChangePasswordDialog> {
+  final _formKey = GlobalKey<FormState>();
+  final _currentPasswordController = TextEditingController();
+  final _newPasswordController = TextEditingController();
+  final _confirmPasswordController = TextEditingController();
+  bool _isSaving = false;
+  bool _hideCurrent = true;
+  bool _hideNew = true;
+  bool _hideConfirm = true;
+  String? _errorMessage;
+
+  @override
+  void dispose() {
+    _currentPasswordController.dispose();
+    _newPasswordController.dispose();
+    _confirmPasswordController.dispose();
+    super.dispose();
+  }
+
+  Future<void> _changePassword() async {
+    if (_isSaving || !_formKey.currentState!.validate()) return;
+
+    final user = FirebaseAuth.instance.currentUser;
+    final email = user?.email;
+    if (user == null || email == null || email.isEmpty) {
+      setState(() => _errorMessage = 'تعذر العثور على حساب البريد الإلكتروني');
+      return;
+    }
+
+    // This screen supports accounts authenticated by email/password.
+    final usesPassword = user.providerData.any(
+      (provider) => provider.providerId == 'password',
+    );
+    if (!usesPassword) {
+      setState(() => _errorMessage =
+          'هذا الحساب لا يستخدم كلمة مرور البريد الإلكتروني');
+      return;
+    }
+
+    setState(() {
+      _isSaving = true;
+      _errorMessage = null;
+    });
+
+    try {
+      final credential = EmailAuthProvider.credential(
+        email: email,
+        password: _currentPasswordController.text,
+      );
+      await user.reauthenticateWithCredential(credential);
+      await user.updatePassword(_newPasswordController.text);
+
+      if (!mounted) return;
+      final messenger = ScaffoldMessenger.of(context);
+      Navigator.of(context).pop();
+      messenger.showSnackBar(
+        const SnackBar(content: Text('تم تغيير كلمة المرور بنجاح')),
+      );
+    } on FirebaseAuthException catch (e) {
+      if (!mounted) return;
+      setState(() {
+        switch (e.code) {
+          case 'wrong-password':
+          case 'invalid-credential':
+            _errorMessage = 'كلمة المرور الحالية غير صحيحة';
+            break;
+          case 'weak-password':
+            _errorMessage = 'كلمة المرور الجديدة ضعيفة';
+            break;
+          case 'too-many-requests':
+            _errorMessage = 'محاولات كثيرة، حاولي لاحقًا';
+            break;
+          case 'network-request-failed':
+            _errorMessage = 'تعذر الاتصال بالشبكة';
+            break;
+          case 'requires-recent-login':
+            _errorMessage = 'سجلي الدخول مرة أخرى ثم أعيدي المحاولة';
+            break;
+          default:
+            _errorMessage = 'تعذر تغيير كلمة المرور (${e.code})';
+        }
+      });
+    } catch (e) {
+      debugPrint('Change password error: $e');
+      if (mounted) {
+        setState(() => _errorMessage = 'حدث خطأ أثناء تغيير كلمة المرور');
+      }
+    } finally {
+      if (mounted) setState(() => _isSaving = false);
+    }
+  }
+
+  Widget _passwordField({
+    required String label,
+    required TextEditingController controller,
+    required bool obscure,
+    required VoidCallback toggle,
+    required String? Function(String?) validator,
+  }) {
+    return TextFormField(
+      controller: controller,
+      obscureText: obscure,
+      textDirection: TextDirection.ltr,
+      textAlign: TextAlign.right,
+      enableSuggestions: false,
+      autocorrect: false,
+      validator: validator,
+      decoration: InputDecoration(
+        labelText: label,
+        filled: true,
+        fillColor: AppColors.backgroundCream,
+        border: OutlineInputBorder(borderRadius: BorderRadius.circular(14)),
+        suffixIcon: IconButton(
+          onPressed: toggle,
+          tooltip: obscure ? 'إظهار كلمة المرور' : 'إخفاء كلمة المرور',
+          icon: Icon(obscure ? Icons.visibility_outlined : Icons.visibility_off_outlined),
+        ),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Directionality(
+      textDirection: TextDirection.rtl,
+      child: AlertDialog(
+        backgroundColor: AppColors.cardSurface,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22)),
+        title: Text('تغيير كلمة المرور', style: AppTextStyles.cardTitle),
+        content: SizedBox(
+          width: 370,
+          child: SingleChildScrollView(
+            child: Form(
+              key: _formKey,
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  _passwordField(
+                    label: 'كلمة المرور الحالية',
+                    controller: _currentPasswordController,
+                    obscure: _hideCurrent,
+                    toggle: () => setState(() => _hideCurrent = !_hideCurrent),
+                    validator: (value) => value == null || value.isEmpty
+                        ? 'أدخلي كلمة المرور الحالية'
+                        : null,
+                  ),
+                  const SizedBox(height: 12),
+                  _passwordField(
+                    label: 'كلمة المرور الجديدة',
+                    controller: _newPasswordController,
+                    obscure: _hideNew,
+                    toggle: () => setState(() => _hideNew = !_hideNew),
+                    validator: (value) {
+                      if (value == null || value.isEmpty) {
+                        return 'أدخلي كلمة المرور الجديدة';
+                      }
+                      final passwordError = Validators.password(value);
+                      if (passwordError != null) return passwordError;
+                      if (value == _currentPasswordController.text) {
+                        return 'اختاري كلمة مرور مختلفة عن الحالية';
+                      }
+                      return null;
+                    },
+                  ),
+                  const SizedBox(height: 12),
+                  _passwordField(
+                    label: 'تأكيد كلمة المرور الجديدة',
+                    controller: _confirmPasswordController,
+                    obscure: _hideConfirm,
+                    toggle: () => setState(() => _hideConfirm = !_hideConfirm),
+                    validator: (value) => value != _newPasswordController.text
+                        ? 'كلمتا المرور غير متطابقتين'
+                        : null,
+                  ),
+                  if (_errorMessage != null) ...[
+                    const SizedBox(height: 12),
+                    Text(_errorMessage!, style: const TextStyle(color: Colors.red)),
+                  ],
+                ],
+              ),
+            ),
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: _isSaving ? null : () => Navigator.of(context).pop(),
+            child: const Text('إلغاء'),
+          ),
+          ElevatedButton(
+            onPressed: _isSaving ? null : _changePassword,
+            style: ElevatedButton.styleFrom(
+              backgroundColor: AppColors.primary,
+              foregroundColor: Colors.white,
+            ),
+            child: _isSaving
+                ? const SizedBox(
+                    width: 18,
+                    height: 18,
+                    child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
+                  )
+                : const Text('حفظ كلمة المرور'),
+          ),
+        ],
       ),
     );
   }
