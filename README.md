@@ -18,3 +18,6 @@
 1. **AI Model:** See [`ai-audio-model/README.md`](ai-audio-model/README.md) for the two-stage architecture and access to the centralized Google Drive workspace.
 2. **Mobile App:** Follow the setup and run instructions in [`mobile-client/README.md`](mobile-client/README.md) (`flutter pub get` then `flutter run` inside `mobile-client/`).
 3. **Edge System:** Hardware integration and on-device deployment scripts will be added to `edge-raspberrypi/` during Release 2.
+
+## AI Disclosure
+Generative AI tools (such as ChatGPT, Claude, and Gemini/Antigravity) were used as development assistants for code refactoring, debugging support, test-case drafting, and documentation proofreading. All system architecture decisions, machine learning pipeline design, model training and evaluation, integration, and final verification were conducted, reviewed, and validated by the Mahd project team.
