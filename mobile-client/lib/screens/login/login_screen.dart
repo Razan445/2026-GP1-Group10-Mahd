@@ -3,6 +3,7 @@ import 'package:firebase_auth/firebase_auth.dart';
 
 import '../../core/routes/app_routes.dart';
 import '../../core/theme/app_theme.dart';
+import '../../services/firestore_service.dart';
 import '../../widgets/app_text_field.dart';
 import '../../widgets/primary_button.dart';
 import '../../widgets/app_snack_bar.dart';
@@ -40,6 +41,12 @@ class _LoginScreenState extends State<LoginScreen> {
         email: _emailController.text.trim(),
         password: _passwordController.text,
       );
+
+      try {
+        await FirestoreService.instance.syncEmailFromAuth();
+      } catch (_) {
+        // Non-blocking: SettingsScreen will retry if transient.
+      }
 
       if (!mounted) return;
 

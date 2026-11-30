@@ -4,6 +4,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 
+import '../../core/routes/app_routes.dart';
 import '../../core/theme/app_theme.dart';
 import '../../services/firestore_service.dart';
 import '../account/account_screen.dart';
@@ -19,23 +20,27 @@ class SettingsScreen extends StatefulWidget {
   State<SettingsScreen> createState() => _SettingsScreenState();
 }
 
-class _SettingsScreenState extends State<SettingsScreen> {
+class _SettingsScreenState extends State<SettingsScreen>
+    with WidgetsBindingObserver {
   StreamSubscription<DocumentSnapshot<Map<String, dynamic>>>?
       _accountSubscription;
 
   String _fullName = '';
   String _email = '';
+  bool _isSyncingEmail = false;
+  bool _handlingSessionExpiry = false;
 
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
 
     final user = FirebaseAuth.instance.currentUser;
     _fullName = user?.displayName ?? '';
     _email = user?.email ?? '';
 
     if (user != null) {
-      FirestoreService.instance.syncEmailFromAuth().catchError((_) {});
+      unawaited(_syncEmailWithAuth());
 
       _accountSubscription =
           FirestoreService.instance.watchAccount().listen((snapshot) {
@@ -52,7 +57,68 @@ class _SettingsScreenState extends State<SettingsScreen> {
   }
 
   @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) {
+      unawaited(_syncEmailWithAuth());
+    }
+  }
+
+  Future<void> _syncEmailWithAuth() async {
+    if (_isSyncingEmail || _handlingSessionExpiry) return;
+    if (FirebaseAuth.instance.currentUser == null) return;
+
+    _isSyncingEmail = true;
+    try {
+      await FirestoreService.instance.syncEmailFromAuth();
+      final refreshedEmail = FirebaseAuth.instance.currentUser?.email;
+      if (mounted &&
+          refreshedEmail != null &&
+          refreshedEmail.isNotEmpty &&
+          refreshedEmail != _email) {
+        setState(() => _email = refreshedEmail);
+      }
+    } on FirebaseAuthException catch (e) {
+      if (e.code == 'user-token-expired' || e.code == 'user-not-found') {
+        await _handleExpiredEmailSession();
+      }
+    } catch (_) {
+      // Ignore transient network errors during background sync.
+    } finally {
+      _isSyncingEmail = false;
+    }
+  }
+
+  Future<void> _handleExpiredEmailSession() async {
+    if (_handlingSessionExpiry || !mounted) return;
+    _handlingSessionExpiry = true;
+
+    await _accountSubscription?.cancel();
+    _accountSubscription = null;
+
+    try {
+      await FirebaseAuth.instance.signOut();
+    } catch (_) {}
+
+    if (!mounted) return;
+
+    AppSnackBar.show(
+      context,
+      'تم تحديث بريدك الإلكتروني، يرجى تسجيل الدخول بالبريد الجديد',
+      type: AppSnackBarType.info,
+    );
+
+    Navigator.of(
+      context,
+      rootNavigator: true,
+    ).pushNamedAndRemoveUntil(
+      AppRoutes.login,
+      (route) => false,
+    );
+  }
+
+  @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     _accountSubscription?.cancel();
     super.dispose();
   }
@@ -72,6 +138,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
     setState(() {
       _showAccountScreen = false;
     });
+    unawaited(_syncEmailWithAuth());
   }
 
   void _openChildInfoScreen() {
