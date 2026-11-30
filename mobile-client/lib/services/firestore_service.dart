@@ -49,6 +49,7 @@ class FirestoreService {
   Future<void> createAccount({
     required String displayName,
     required String email,
+    bool emailVerificationRequired = false,
   }) async {
     final user = _currentUser;
 
@@ -56,11 +57,92 @@ class FirestoreService {
       'accountId': user.uid,
       'fullName': displayName,
       'email': email,
+      'emailVerificationRequired': emailVerificationRequired,
       'childName': null,
       'childDateOfBirth': null,
       'childGender': null,
       'deviceId': null,
     });
+  }
+
+  /// Returns `true` only for newly created email/password accounts that have
+  /// not yet verified their email address. Legacy accounts without the
+  /// `emailVerificationRequired` flag are intentionally exempt.
+  Future<bool> isEmailVerificationPending() async {
+    final user = _auth.currentUser;
+    if (user == null) return false;
+
+    try {
+      await user.reload();
+    } catch (_) {
+      // Keep current cached state if reload fails transiently.
+    }
+
+    final refreshedUser = _auth.currentUser;
+    if (refreshedUser == null || refreshedUser.emailVerified) {
+      return false;
+    }
+
+    final snapshot = await _accounts.doc(refreshedUser.uid).get();
+    final data = snapshot.data();
+
+    return data?['emailVerificationRequired'] == true;
+  }
+
+  /// Clears the pending verification flag once the user confirms their email.
+  Future<void> markEmailVerified() async {
+    final user = _auth.currentUser;
+    if (user == null) return;
+
+    await _accounts.doc(user.uid).set(
+      {'emailVerificationRequired': false},
+      SetOptions(merge: true),
+    );
+  }
+
+  /// Ensures a Firestore account document exists for a Google-authenticated user.
+  ///
+  /// Returns `(isNewAccount, hasChildProfile)`.
+  Future<({bool isNewAccount, bool hasChildProfile})>
+      ensureGoogleAccountExists({
+    required String displayName,
+    required String email,
+  }) async {
+    final user = _currentUser;
+    final docRef = _accounts.doc(user.uid);
+    final snapshot = await docRef.get();
+
+    if (!snapshot.exists || snapshot.data() == null) {
+      await docRef.set({
+        'accountId': user.uid,
+        'fullName': displayName,
+        'email': email,
+        'emailVerificationRequired': false,
+        'childName': null,
+        'childDateOfBirth': null,
+        'childGender': null,
+        'deviceId': null,
+      });
+
+      return (isNewAccount: true, hasChildProfile: false);
+    }
+
+    final data = snapshot.data()!;
+    final updates = <String, dynamic>{};
+
+    if (email.isNotEmpty && data['email'] != email) {
+      updates['email'] = email;
+    }
+    if (data['emailVerificationRequired'] == true) {
+      updates['emailVerificationRequired'] = false;
+    }
+
+    if (updates.isNotEmpty) {
+      await docRef.update(updates);
+    }
+
+    final childName = (data['childName'] as String?)?.trim() ?? '';
+    return (isNewAccount: false, hasChildProfile: childName.isNotEmpty);
   }
 
   /// Keeps the Firestore email in sync with the Firebase Auth email

@@ -4,9 +4,13 @@ import 'package:firebase_auth/firebase_auth.dart';
 import '../../core/routes/app_routes.dart';
 import '../../core/theme/app_theme.dart';
 import '../../services/firestore_service.dart';
+import '../../services/google_auth_service.dart';
 import '../../widgets/app_text_field.dart';
+import '../../widgets/device_linking_dialog.dart';
+import '../../widgets/google_auth_section.dart';
 import '../../widgets/primary_button.dart';
 import '../../widgets/app_snack_bar.dart';
+import '../../widgets/signup_email_verification_dialog.dart';
 
 /// Screen 05 — تسجيل الدخول (Login Screen)
 class LoginScreen extends StatefulWidget {
@@ -22,6 +26,7 @@ class _LoginScreenState extends State<LoginScreen> {
   final _passwordController = TextEditingController();
 
   bool _isLoading = false;
+  bool _isGoogleLoading = false;
 
   @override
   void dispose() {
@@ -31,7 +36,7 @@ class _LoginScreenState extends State<LoginScreen> {
   }
 
   Future<void> _onLogin() async {
-    if (_isLoading) return;
+    if (_isLoading || _isGoogleLoading) return;
     if (!_formKey.currentState!.validate()) return;
 
     setState(() => _isLoading = true);
@@ -41,6 +46,38 @@ class _LoginScreenState extends State<LoginScreen> {
         email: _emailController.text.trim(),
         password: _passwordController.text,
       );
+
+      final needsVerification =
+          await FirestoreService.instance.isEmailVerificationPending();
+
+      if (needsVerification) {
+        if (!mounted) return;
+        setState(() => _isLoading = false);
+
+        final verified = await showSignUpEmailVerificationDialog(
+          context,
+          email: FirebaseAuth.instance.currentUser?.email ??
+              _emailController.text.trim(),
+          startWithCooldown: false,
+        );
+
+        if (!mounted) return;
+
+        if (!verified) {
+          try {
+            await FirebaseAuth.instance.signOut();
+          } catch (_) {}
+
+          if (!mounted) return;
+
+          AppSnackBar.show(
+            context,
+            'يرجى تأكيد بريدك الإلكتروني أولًا للمتابعة',
+            type: AppSnackBarType.info,
+          );
+          return;
+        }
+      }
 
       try {
         await FirestoreService.instance.syncEmailFromAuth();
@@ -109,6 +146,90 @@ class _LoginScreenState extends State<LoginScreen> {
       AppSnackBar.show(
         context,
         'حدث خطأ غير متوقع، حاولي مرة أخرى',
+        type: AppSnackBarType.error,
+      );
+    }
+  }
+
+  Future<void> _onGoogleLogin() async {
+    if (_isLoading || _isGoogleLoading) return;
+
+    setState(() => _isGoogleLoading = true);
+
+    try {
+      final result = await GoogleAuthService.instance.signInWithGoogle();
+
+      if (!mounted) return;
+      setState(() => _isGoogleLoading = false);
+
+      if (result == null) return;
+
+      if (result.isNewAccount) {
+        final linked = await DeviceLinkingDialog.show(
+          context,
+          userName: result.displayName,
+        );
+
+        if (!mounted) return;
+
+        if (linked) {
+          AppSnackBar.show(
+            context,
+            'تم ربط $kMahdDeviceName بحسابك',
+            type: AppSnackBarType.success,
+          );
+        }
+
+        Navigator.pushReplacementNamed(
+          context,
+          AppRoutes.infantRegistration,
+        );
+      } else if (!result.hasChildProfile) {
+        Navigator.pushReplacementNamed(
+          context,
+          AppRoutes.infantRegistration,
+        );
+      } else {
+        Navigator.pushReplacementNamed(
+          context,
+          AppRoutes.home,
+        );
+      }
+    } on FirebaseAuthException catch (e) {
+      if (!mounted) return;
+      setState(() => _isGoogleLoading = false);
+
+      debugPrint('Google login auth error: ${e.code} | ${e.message}');
+
+      String message;
+      switch (e.code) {
+        case 'network-request-failed':
+          message = 'تعذر الاتصال بالشبكة، حاولي مرة أخرى';
+          break;
+        case 'account-exists-with-different-credential':
+          message = 'هذا البريد مرتبط بطريقة تسجيل دخول أخرى';
+          break;
+        case 'operation-not-allowed':
+          message = 'تسجيل الدخول بحساب Google غير مفعّل حاليًا في إعدادات Firebase';
+          break;
+        default:
+          message = 'تعذر تسجيل الدخول بحساب Google، حاولي مرة أخرى';
+      }
+
+      AppSnackBar.show(
+        context,
+        message,
+        type: AppSnackBarType.error,
+      );
+    } catch (e) {
+      if (!mounted) return;
+      setState(() => _isGoogleLoading = false);
+
+      debugPrint('Unexpected Google login error: $e');
+
+      AppSnackBar.show(
+        context,
+        'تعذر تسجيل الدخول بحساب Google، حاولي مرة أخرى',
         type: AppSnackBarType.error,
       );
     }
@@ -245,6 +366,15 @@ class _LoginScreenState extends State<LoginScreen> {
                   label: 'دخول',
                   onPressed: _onLogin,
                   isLoading: _isLoading,
+                ),
+
+                const SizedBox(height: 18),
+
+                // ── Google auth option ───────────────────────
+                GoogleAuthSection(
+                  onPressed: _onGoogleLogin,
+                  isLoading: _isGoogleLoading,
+                  label: 'المتابعة باستخدام حساب Google',
                 ),
 
                 const SizedBox(height: 20),

@@ -4,6 +4,7 @@ import 'package:firebase_auth/firebase_auth.dart';
 
 import '../../core/routes/app_routes.dart';
 import '../../core/theme/app_theme.dart';
+import '../../services/firestore_service.dart';
 
 /// Screen 01 — شاشة البداية (Splash)
 ///
@@ -62,6 +63,19 @@ class _SplashScreenState extends State<SplashScreen>
         'Firebase authentication restoration error: $error',
       );
       user = FirebaseAuth.instance.currentUser;
+    }
+
+    if (user != null) {
+      try {
+        final needsVerification =
+            await FirestoreService.instance.isEmailVerificationPending();
+        if (needsVerification) {
+          await FirebaseAuth.instance.signOut();
+          user = null;
+        }
+      } catch (error) {
+        debugPrint('Verification status check error: $error');
+      }
     }
 
     if (!mounted) return;
