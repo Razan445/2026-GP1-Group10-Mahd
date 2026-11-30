@@ -1,9 +1,13 @@
 import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
+import 'package:cloud_firestore/cloud_firestore.dart';
+import '../../widgets/mahd_arabic_date_picker.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/utils/arabic_number_formatter.dart';
 import '../../services/pdf_export_service.dart';
 import '../../services/cry_events_repository.dart';
+import '../../services/firestore_service.dart';
+import '../../services/monitoring_service.dart';
 import '../../widgets/app_snack_bar.dart';
 import '../../widgets/primary_button.dart';
 
@@ -59,50 +63,10 @@ class _CauseStat {
 // Production list events are read from Firestore; no simulated cry, sensor,
 // classification or confidence data may appear in the monitoring history.
 
-const _dailyStats = [
-  _DayStat(dayLabel: '١٢ص', count: 1),
-  _DayStat(dayLabel: '٣ص', count: 2),
-  _DayStat(dayLabel: '٦ص', count: 0),
-  _DayStat(dayLabel: '٩ص', count: 1),
-  _DayStat(dayLabel: '١٢م', count: 0),
-  _DayStat(dayLabel: '٣م', count: 1),
-  _DayStat(dayLabel: '٦م', count: 3),
-  _DayStat(dayLabel: '٩م', count: 2),
-];
-
+// Report statistics are calculated from Firestore events, not mock values.
 const _dailySlotRanges = [
-  '١٢ص - ٣ص',
-  '٣ص - ٦ص',
-  '٦ص - ٩ص',
-  '٩ص - ١٢م',
-  '١٢م - ٣م',
-  '٣م - ٦م',
-  '٦م - ٩م',
-  '٩م - ١٢ص',
-];
-
-const _weeklyStats = [
-  _DayStat(dayLabel: 'ح', count: 2),
-  _DayStat(dayLabel: 'خ', count: 5),
-  _DayStat(dayLabel: 'ن', count: 8),
-  _DayStat(dayLabel: 'ث', count: 3),
-  _DayStat(dayLabel: 'ر', count: 7),
-  _DayStat(dayLabel: 'أ', count: 4),
-  _DayStat(dayLabel: 'س', count: 6),
-];
-
-const _monthlyStats = [
-  _DayStat(dayLabel: 'أ١', count: 12),
-  _DayStat(dayLabel: 'أ٢', count: 18),
-  _DayStat(dayLabel: 'أ٣', count: 9),
-  _DayStat(dayLabel: 'أ٤', count: 15),
-];
-
-const _causeStats = [
-  _CauseStat(label: 'الجوع', percentage: 0.40),
-  _CauseStat(label: 'ألم بطن أو غازات', percentage: 0.28),
-  _CauseStat(label: 'تعب ونعاس', percentage: 0.18),
-  _CauseStat(label: 'غير محدد', percentage: 0.14),
+  '١٢ص - ٣ص', '٣ص - ٦ص', '٦ص - ٩ص', '٩ص - ١٢م',
+  '١٢م - ٣م', '٣م - ٦م', '٦م - ٩م', '٩م - ١٢ص',
 ];
 
 // ──────────────────────────────────────────────
@@ -117,6 +81,7 @@ class HistoryScreen extends StatefulWidget {
 
 class _HistoryScreenState extends State<HistoryScreen> {
   late final Stream<List<MahdCryEvent>> _eventsStream;
+  List<MahdCryEvent>? _visibleCryEvents;
 
   @override
   void initState() {
@@ -131,13 +96,14 @@ class _HistoryScreenState extends State<HistoryScreen> {
   }
 
   Future<void> _openExportSheet(BuildContext context) async {
-    // PDF report aggregation is still based on demo chart values; it will be
-    // connected to Firestore separately, before any production claim.
+    // PDF report aggregation uses real Firestore events and monitoring sessions.
     await showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
-      builder: (_) => const _ExportReportSheet(),
+      builder: (_) => _ExportReportSheet(
+        events: List<MahdCryEvent>.of(_visibleCryEvents ?? const <MahdCryEvent>[]),
+      ),
     );
   }
 
@@ -161,7 +127,8 @@ class _HistoryScreenState extends State<HistoryScreen> {
                 if (snapshot.hasError) {
                   return Center(child: Text('تعذر تحميل سجل المراقبة'));
                 }
-                final events = (snapshot.data ?? const <MahdCryEvent>[])
+                _visibleCryEvents = snapshot.data ?? const <MahdCryEvent>[];
+                final events = _visibleCryEvents!
                     .map((item) {
                   final isUnclassified =
                       item.cause.trim().toLowerCase() == 'unclassified';
@@ -282,7 +249,9 @@ class _HistoryHeader extends StatelessWidget {
 //  Export & Period Selection Sheet + Report Graphs
 // ──────────────────────────────────────────────
 class _ExportReportSheet extends StatefulWidget {
-  const _ExportReportSheet();
+  const _ExportReportSheet({required this.events});
+
+  final List<MahdCryEvent> events;
 
   @override
   State<_ExportReportSheet> createState() => _ExportReportSheetState();
@@ -290,8 +259,13 @@ class _ExportReportSheet extends StatefulWidget {
 
 class _ExportReportSheetState extends State<_ExportReportSheet> {
   ExportPeriod _selectedPeriod = ExportPeriod.weekly;
-  DateTime _customStart = DateTime(2026, 3, 1);
-  DateTime _customEnd = DateTime(2026, 3, 12);
+  DateTime _customStart = DateTime.now().subtract(const Duration(days: 6));
+  DateTime _customEnd = DateTime.now();
+  List<_DayStat> _exportedStats = const [];
+  List<_CauseStat> _exportedCauses = const [];
+  int _exportedTotal = 0;
+  String _exportedDuration = '٠ دقيقة';
+  String _exportedLatestCause = 'لا يوجد';
   bool _isExporting = false;
   bool _showExportedGraphs = false;
   int _touchedBarIndex = -1;
@@ -313,17 +287,40 @@ class _ExportReportSheetState extends State<_ExportReportSheet> {
         '${d.day}/${d.month}/${d.year}',
       );
 
-  String get _dateRangeLabel {
+  DateTime get _rangeStart {
+    final today = DateTime.now();
     switch (_selectedPeriod) {
       case ExportPeriod.daily:
-        return '١٢ مارس ٢٠٢٦';
+        return DateTime(today.year, today.month, today.day);
       case ExportPeriod.weekly:
-        return '٦ - ١٢ مارس ٢٠٢٦';
+        return DateTime(today.year, today.month, today.day)
+            .subtract(const Duration(days: 6));
       case ExportPeriod.monthly:
-        return 'مارس ٢٠٢٦';
+        return DateTime(today.year, today.month);
       case ExportPeriod.custom:
-        return '${_formatDate(_customStart)} - ${_formatDate(_customEnd)}';
+        return DateTime(_customStart.year, _customStart.month, _customStart.day);
     }
+  }
+
+  DateTime get _rangeEndExclusive {
+    final today = DateTime.now();
+    switch (_selectedPeriod) {
+      case ExportPeriod.daily:
+      case ExportPeriod.weekly:
+        return DateTime(today.year, today.month, today.day + 1);
+      case ExportPeriod.monthly:
+        return DateTime(today.year, today.month + 1);
+      case ExportPeriod.custom:
+        return DateTime(_customEnd.year, _customEnd.month, _customEnd.day + 1);
+    }
+  }
+
+  String get _dateRangeLabel {
+    final start = _rangeStart;
+    final end = _rangeEndExclusive.subtract(const Duration(days: 1));
+    return _formatDate(start) == _formatDate(end)
+        ? _formatDate(start)
+        : '${_formatDate(start)} - ${_formatDate(end)}';
   }
 
   String get _chartTitle {
@@ -339,42 +336,118 @@ class _ExportReportSheetState extends State<_ExportReportSheet> {
     }
   }
 
-  List<_DayStat> get _activeStats {
-    switch (_selectedPeriod) {
-      case ExportPeriod.daily:
-        return _dailyStats;
-      case ExportPeriod.weekly:
-      case ExportPeriod.custom:
-        return _weeklyStats;
-      case ExportPeriod.monthly:
-        return _monthlyStats;
+  List<_DayStat> get _activeStats => _exportedStats;
+
+  List<_DayStat> _calculateTrends(List<MahdCryEvent> events) {
+    final start = _rangeStart;
+    final end = _rangeEndExclusive;
+    if (_selectedPeriod == ExportPeriod.daily) {
+      final counts = List<int>.filled(8, 0);
+      for (final event in events) {
+        counts[event.detectedAt.toLocal().hour ~/ 3]++;
+      }
+      const labels = ['١٢ص', '٣ص', '٦ص', '٩ص', '١٢م', '٣م', '٦م', '٩م'];
+      return List.generate(8, (i) => _DayStat(dayLabel: labels[i], count: counts[i]));
     }
+
+    // Calendar-day differences are used instead of elapsed 24-hour periods,
+    // so DST transitions cannot shift a day's events to another slot.
+    final days = DateTime(end.year, end.month, end.day)
+        .difference(DateTime(start.year, start.month, start.day)).inDays;
+    // For long custom ranges, divide the range into up to seven comparable slots.
+    final bucketSize = _selectedPeriod == ExportPeriod.monthly
+        ? 7
+        : (days <= 7 ? 1 : (days / 7).ceil());
+    final buckets = (days / bucketSize).ceil();
+    final counts = List<int>.filled(buckets, 0);
+    for (final event in events) {
+      final time = event.detectedAt.toLocal();
+      final day = DateTime(time.year, time.month, time.day);
+      final index = day.difference(start).inDays ~/ bucketSize;
+      if (index >= 0 && index < counts.length) counts[index]++;
+    }
+    return List.generate(buckets, (i) {
+      final date = start.add(Duration(days: i * bucketSize));
+      final label = ArabicNumberFormatter.toArabic('${date.day}/${date.month}');
+      return _DayStat(dayLabel: label, count: counts[i]);
+    });
+  }
+
+  List<_CauseStat> _calculateCauses(List<MahdCryEvent> events) {
+    if (events.isEmpty) return const [_CauseStat(label: 'لا توجد أحداث', percentage: 0)];
+    final counts = <String, int>{};
+    for (final event in events) {
+      final label = mahdCryLabelArabic(event.cause);
+      counts[label] = (counts[label] ?? 0) + 1;
+    }
+    final entries = counts.entries.toList()
+      ..sort((a, b) => b.value.compareTo(a.value));
+    // Keep the one-page PDF readable when the model has many cause labels.
+    final displayed = entries.take(4).map((entry) => _CauseStat(
+      label: entry.key,
+      percentage: entry.value / events.length,
+    )).toList();
+    if (entries.length > 4) {
+      final remaining = entries.skip(4).fold<int>(0, (sum, e) => sum + e.value);
+      displayed.add(_CauseStat(label: 'أسباب أخرى', percentage: remaining / events.length));
+    }
+    return displayed;
+  }
+
+  Future<String> _loadMonitoringDuration(DateTime start, DateTime end) async {
+    final snapshot = await FirestoreService.instance.watchSessions().first;
+    // Sum the actual elapsed time of EVERY monitoring session, including
+    // sessions with no cry events. CryData must never drive this duration.
+    // Preserve seconds until after aggregation: truncating each session to
+    // whole minutes undercounts many short monitoring sessions.
+    var totalSeconds = 0;
+    final now = DateTime.now();
+    for (final session in snapshot.docs) {
+      final data = session.data();
+      final started = data['startTime'];
+      if (started is! Timestamp) continue;
+      final sessionStart = started.toDate().toLocal();
+      final stopped = data['endTime'];
+      // A stale Firestore session marked 'active' must not keep accumulating
+      // hours after the microphone/app has stopped. Count an unfinished session
+      // only if it is the session actively monitored in this app process.
+      final isCurrentActiveSession =
+          data['status'] == 'active' &&
+          session.id == MonitoringService.instance.activeSessionId &&
+          MonitoringService.instance.isMonitoring;
+      final DateTime? sessionEnd = stopped is Timestamp
+          ? stopped.toDate().toLocal()
+          : isCurrentActiveSession ? now : null;
+      if (sessionEnd == null || !sessionEnd.isAfter(sessionStart)) continue;
+      final overlapStart = sessionStart.isAfter(start) ? sessionStart : start;
+      final overlapEnd = sessionEnd.isBefore(end) ? sessionEnd : end;
+      if (overlapEnd.isAfter(overlapStart)) {
+        totalSeconds += overlapEnd.difference(overlapStart).inSeconds;
+      }
+    }
+    final hours = totalSeconds ~/ 3600;
+    final minutes = (totalSeconds % 3600) ~/ 60;
+    final seconds = totalSeconds % 60;
+    final parts = <String>[];
+    if (hours > 0) parts.add('$hours ساعة');
+    if (minutes > 0) parts.add('$minutes دقيقة');
+    if (seconds > 0 || parts.isEmpty) parts.add('$seconds ثانية');
+    return ArabicNumberFormatter.toArabic(parts.join(' و'));
   }
 
   Future<void> _pickCustomDate({required bool isStart}) async {
     final initial = isStart ? _customStart : _customEnd;
-    final picked = await showDatePicker(
+    // Reuse the exact Arabic-number date picker used by the reminders calendar.
+    final picked = await showMahdArabicDatePicker(
       context: context,
       initialDate: initial,
       firstDate: DateTime(2024, 1, 1),
-      lastDate: DateTime(2027, 12, 31),
-      builder: (context, child) {
-        return Theme(
-          data: Theme.of(context).copyWith(
-            colorScheme: const ColorScheme.light(
-              primary: AppColors.primary,
-              onPrimary: Colors.white,
-              surface: AppColors.backgroundCream,
-              onSurface: AppColors.textPrimary,
-            ),
-          ),
-          child: child!,
-        );
-      },
+      lastDate: DateTime(2035, 12, 31),
     );
 
     if (picked == null) return;
     setState(() {
+      _showExportedGraphs = false;
       if (isStart) {
         _customStart = picked;
         if (_customEnd.isBefore(_customStart)) {
@@ -395,7 +468,23 @@ class _ExportReportSheetState extends State<_ExportReportSheet> {
     setState(() => _isExporting = true);
 
     try {
-      final stats = _activeStats;
+      // Export from the same successfully loaded data used by the visible
+      // monitoring log. A separate watchEvents().first can yield an early
+      // empty aggregate while nested Firestore listeners are still loading.
+      final allEvents = widget.events;
+      final rangeStart = _rangeStart;
+      final rangeEnd = _rangeEndExclusive;
+      final events = allEvents.where((event) {
+        final time = event.detectedAt.toLocal();
+        return !time.isBefore(rangeStart) && time.isBefore(rangeEnd);
+      }).toList()
+        ..sort((a, b) => b.detectedAt.compareTo(a.detectedAt));
+      final stats = _calculateTrends(events);
+      final causes = _calculateCauses(events);
+      final duration = await _loadMonitoringDuration(rangeStart, rangeEnd);
+      final latestCause = events.isEmpty
+          ? 'لا يوجد'
+          : mahdCryLabelArabic(events.first.cause);
       final maxCount = stats.map((e) => e.count).reduce((a, b) => a > b ? a : b);
       final peakIndex = stats.indexWhere((e) => e.count == maxCount);
       final peakSlotHint = (_selectedPeriod == ExportPeriod.daily && maxCount > 0)
@@ -405,39 +494,42 @@ class _ExportReportSheetState extends State<_ExportReportSheet> {
       await PdfExportService.instance.exportMonitoringReport(
         periodLabel: _periodLabel,
         dateRangeLabel: _dateRangeLabel,
-        totalCryEvents: '١٨',
-        monitoringDuration: '٣٨ ساعة',
-        latestCause: 'الجوع',
+        totalCryEvents: ArabicNumberFormatter.formatInt(events.length),
+        monitoringDuration: duration,
+        latestCause: latestCause,
         chartTitle: _chartTitle,
         peakSlotHint: peakSlotHint,
         trendStats: stats
             .map((s) => ReportTrendItem(label: s.dayLabel, count: s.count))
             .toList(),
-        causeStats: _causeStats
+        causeStats: causes
             .map((c) => ReportCauseItem(label: c.label, percentage: c.percentage))
             .toList(),
       );
 
       if (!mounted) return;
       setState(() {
+        _exportedStats = stats;
+        _exportedCauses = causes;
+        _exportedTotal = events.length;
+        _exportedDuration = duration;
+        _exportedLatestCause = latestCause;
         _showExportedGraphs = true;
       });
       AppSnackBar.show(
         context,
-        'تم تصدير تقرير السجل بصيغة PDF بنجاح',
+        'تم تجهيز تقرير PDF وفتح خيارات المشاركة',
         type: AppSnackBarType.success,
       );
     } catch (e) {
       debugPrint('PDF export error: $e');
       if (!mounted) return;
       // نعرض الرسوم البيانية للتقرير حتى لو ألغى المستخدم نافذة المشاركة
-      setState(() {
-        _showExportedGraphs = true;
-      });
+      // Do not claim export succeeded when PDF generation or sharing failed.
       AppSnackBar.show(
         context,
-        'تم تجهيز ملخص التقرير والرسوم البيانية',
-        type: AppSnackBarType.info,
+        'تعذر تصدير ملف PDF، حاولي مرة أخرى',
+        type: AppSnackBarType.error,
       );
     } finally {
       if (mounted) {
@@ -517,10 +609,14 @@ class _ExportReportSheetState extends State<_ExportReportSheet> {
                     // ── Period Selector (يوم، أسبوع، شهر، فترة مخصصة) ──
                     _PeriodSelectorBar(
                       selected: _selectedPeriod,
-                      onChanged: (p) => setState(() {
+                      onChanged: (p) {
+                        if (_isExporting) return;
+                        setState(() {
                         _selectedPeriod = p;
                         _touchedBarIndex = -1;
-                      }),
+                        _showExportedGraphs = false;
+                        });
+                      },
                     ),
 
                     // ── Custom Date Range Picker (when custom is chosen) ──
@@ -591,7 +687,11 @@ class _ExportReportSheetState extends State<_ExportReportSheet> {
                     // ── Report Graphs (Shown once user exports) ─────────
                     if (_showExportedGraphs) ...[
                       const SizedBox(height: 22),
-                      const _SummaryTiles(),
+                      _SummaryTiles(
+                        total: _exportedTotal,
+                        duration: _exportedDuration,
+                        latestCause: _exportedLatestCause,
+                      ),
                       const SizedBox(height: 16),
                       _CryingBarChartCard(
                         period: _selectedPeriod,
@@ -602,7 +702,7 @@ class _ExportReportSheetState extends State<_ExportReportSheet> {
                             setState(() => _touchedBarIndex = i),
                       ),
                       const SizedBox(height: 16),
-                      const _CauseDistributionCard(),
+                      _CauseDistributionCard(stats: _exportedCauses),
                     ],
                   ],
                 ),
@@ -733,34 +833,38 @@ class _DateBox extends StatelessWidget {
 //  Summary tiles (displayed after export)
 // ──────────────────────────────────────────────
 class _SummaryTiles extends StatelessWidget {
-  const _SummaryTiles();
+  const _SummaryTiles({required this.total, required this.duration, required this.latestCause});
+
+  final int total;
+  final String duration;
+  final String latestCause;
 
   @override
   Widget build(BuildContext context) {
-    return const Column(
+    return Column(
       children: [
         _SummaryTile(
           label: 'أحداث البكاء',
-          value: '١٨',
+          value: ArabicNumberFormatter.formatInt(total),
           icon: Icons.graphic_eq_rounded,
           iconBg: AppColors.iconBg,
           iconColor: AppColors.primary,
           fullWidth: true,
         ),
-        SizedBox(height: 12),
+        const SizedBox(height: 12),
         Row(
           children: [
             _SummaryTile(
               label: 'مدة المراقبة',
-              value: '٣٨ ساعة',
+              value: duration,
               icon: Icons.timer_outlined,
               iconBg: AppColors.successBg,
               iconColor: AppColors.success,
             ),
-            SizedBox(width: 12),
+            const SizedBox(width: 12),
             _SummaryTile(
               label: 'آخر سبب محتمل',
-              value: 'الجوع',
+              value: latestCause,
               icon: Icons.restaurant_outlined,
               iconBg: AppColors.backgroundBeige,
               iconColor: AppColors.primaryLight,
@@ -1038,11 +1142,13 @@ class _CryingBarChartCard extends StatelessWidget {
 //  Cause distribution card
 // ──────────────────────────────────────────────
 class _CauseDistributionCard extends StatelessWidget {
-  const _CauseDistributionCard();
+  const _CauseDistributionCard({required this.stats});
+
+  final List<_CauseStat> stats;
 
   @override
   Widget build(BuildContext context) {
-    final maxPct = _causeStats.map((e) => e.percentage).reduce(
+    final maxPct = stats.map((e) => e.percentage).reduce(
       (a, b) => a > b ? a : b,
     );
 
@@ -1070,7 +1176,7 @@ class _CauseDistributionCard extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 16),
-          ..._causeStats.map(
+          ...stats.map(
             (stat) => _CauseRow(stat: stat, maxPct: maxPct),
           ),
         ],
