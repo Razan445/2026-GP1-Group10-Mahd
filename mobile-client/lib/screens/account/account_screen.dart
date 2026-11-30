@@ -560,7 +560,8 @@ class _ChangePasswordDialogState extends State<_ChangePasswordDialog> {
                       if (value == null || value.isEmpty) {
                         return 'أدخلي كلمة المرور الجديدة';
                       }
-                      if (value.length < 8) return 'استخدمي ٨ أحرف على الأقل';
+                      final passwordError = Validators.password(value);
+                      if (passwordError != null) return passwordError;
                       if (value == _currentPasswordController.text) {
                         return 'اختاري كلمة مرور مختلفة عن الحالية';
                       }
