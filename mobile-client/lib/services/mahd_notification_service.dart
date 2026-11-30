@@ -141,8 +141,14 @@ class MahdNotificationService with WidgetsBindingObserver {
 
         // Existing pending alarms must not survive an upgrade when calendar
         // reminders are disabled, even before an account snapshot arrives.
-        if (!await LocalSettingsService.instance.getReminderAlertsEnabled()) {
-          await _cancelAllManagedReminderAlarms();
+        // Isolate local-settings errors so a DataStore/SharedPreferences issue
+        // never resets `_nativeReady` back to false.
+        try {
+          if (!await LocalSettingsService.instance.getReminderAlertsEnabled()) {
+            await _cancelAllManagedReminderAlarms();
+          }
+        } catch (prefsError) {
+          debugPrint('Mahd notification prefs sync: $prefsError');
         }
       } catch (error) {
         debugPrint('Mahd notifications initialization: $error');
@@ -530,8 +536,23 @@ class MahdNotificationService with WidgetsBindingObserver {
     String? body,
   }) async {
     final uid = FirebaseAuth.instance.currentUser?.uid;
-    if (uid == null || !_nativeReady ||
-        !await LocalSettingsService.instance.getCryAlertsEnabled()) {
+    if (uid == null || !_nativeReady) {
+      debugPrint(
+        'MAHD NOTIFICATION: Skipped cry alert '
+        '(uid=${uid != null}, nativeReady=$_nativeReady)',
+      );
+      return;
+    }
+
+    bool enabled = true;
+    try {
+      enabled = await LocalSettingsService.instance.getCryAlertsEnabled();
+    } catch (error) {
+      debugPrint('MAHD NOTIFICATION: Cry toggle read fallback (true): $error');
+    }
+
+    if (!enabled) {
+      debugPrint('MAHD NOTIFICATION: Cry alert suppressed (disabled in Settings).');
       return;
     }
     final message = (body != null && body.trim().isNotEmpty)
@@ -559,5 +580,6 @@ class MahdNotificationService with WidgetsBindingObserver {
       ),
       payload: 'cry|$eventId',
     );
+    debugPrint('MAHD NOTIFICATION: Cry alert displayed (eventId=$eventId).');
   }
 }
