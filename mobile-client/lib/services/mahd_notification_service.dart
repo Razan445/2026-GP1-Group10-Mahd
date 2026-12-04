@@ -33,6 +33,8 @@ class MahdNotificationService with WidgetsBindingObserver {
 
   static const String _reminderChannelId = 'mahd_calendar_reminders';
   static const String _cryChannelId = 'mahd_cry_alerts_v2';
+  static const String _androidSmallIcon = '@drawable/ic_stat_mahd';
+  static const Color _mahdAccentColor = Color(0xFFCE7E52);
 
   final FlutterLocalNotificationsPlugin _plugin =
       FlutterLocalNotificationsPlugin();
@@ -92,7 +94,7 @@ class MahdNotificationService with WidgetsBindingObserver {
         }
 
         const settings = InitializationSettings(
-          android: AndroidInitializationSettings('@mipmap/ic_launcher'),
+          android: AndroidInitializationSettings(_androidSmallIcon),
           iOS: DarwinInitializationSettings(
             requestAlertPermission: false,
             requestBadgePermission: false,
@@ -408,6 +410,9 @@ class MahdNotificationService with WidgetsBindingObserver {
           _reminderChannelId,
           'التذكيرات',
           channelDescription: 'تنبيهات التذكيرات المجدولة في مهد',
+          icon: _androidSmallIcon,
+          largeIcon: DrawableResourceAndroidBitmap('@mipmap/ic_launcher'),
+          color: _mahdAccentColor,
           importance: Importance.high,
           priority: Priority.high,
         ),
@@ -501,6 +506,9 @@ class MahdNotificationService with WidgetsBindingObserver {
           _cryChannelId,
           'تنبيهات البكاء',
           channelDescription: 'تنبيهات بكاء الطفل المكتشف فعليًا',
+          icon: _androidSmallIcon,
+          largeIcon: DrawableResourceAndroidBitmap('@mipmap/ic_launcher'),
+          color: _mahdAccentColor,
           importance: Importance.high,
           priority: Priority.high,
         ),
@@ -567,6 +575,9 @@ class MahdNotificationService with WidgetsBindingObserver {
           _cryChannelId,
           'تنبيهات البكاء',
           channelDescription: 'تنبيهات بكاء الطفل المكتشف فعليًا',
+          icon: _androidSmallIcon,
+          largeIcon: DrawableResourceAndroidBitmap('@mipmap/ic_launcher'),
+          color: _mahdAccentColor,
           importance: Importance.max,
           priority: Priority.max,
           playSound: true,
