@@ -19,6 +19,8 @@ class AppTextField extends StatefulWidget {
     this.errorText,
     this.textDirection,
     this.readOnly = false,
+    this.enabled = true,
+    this.suffixIcon,
   });
 
   final String label;
@@ -33,6 +35,8 @@ class AppTextField extends StatefulWidget {
   final String? errorText;
   final TextDirection? textDirection;
   final bool readOnly;
+  final bool enabled;
+  final Widget? suffixIcon;
 
   @override
   State<AppTextField> createState() => _AppTextFieldState();
@@ -43,6 +47,8 @@ class _AppTextFieldState extends State<AppTextField> {
 
   @override
   Widget build(BuildContext context) {
+    final isDisabled = !widget.enabled;
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -53,6 +59,7 @@ class _AppTextFieldState extends State<AppTextField> {
         // ── Input ────────────────────────────────────
         TextFormField(
           controller: widget.controller,
+          enabled: widget.enabled,
           readOnly: widget.readOnly,
           obscureText: widget.isPassword && _obscure,
           keyboardType: widget.keyboardType,
@@ -61,13 +68,14 @@ class _AppTextFieldState extends State<AppTextField> {
           validator: widget.validator,
           textDirection: widget.textDirection,
           style: AppTextStyles.bodyText.copyWith(
-            color: AppColors.textPrimary,
+            color: isDisabled ? AppColors.textSecondary : AppColors.textPrimary,
             fontWeight: FontWeight.w400,
           ),
           decoration: InputDecoration(
             hintText: widget.hint,
             errorText: widget.errorText,
-            // Password visibility toggle
+            fillColor: isDisabled ? AppColors.backgroundBeige : null,
+            // Password visibility toggle or custom suffix icon
             suffixIcon: widget.isPassword
                 ? GestureDetector(
                     onTap: () => setState(() => _obscure = !_obscure),
@@ -79,7 +87,7 @@ class _AppTextFieldState extends State<AppTextField> {
                       size: 20,
                     ),
                   )
-                : null,
+                : widget.suffixIcon,
           ),
         ),
 

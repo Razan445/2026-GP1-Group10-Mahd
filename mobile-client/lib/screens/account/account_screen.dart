@@ -5,7 +5,6 @@ import '../../core/utils/validators.dart';
 import '../../services/firestore_service.dart';
 import '../../widgets/app_text_field.dart';
 import '../../widgets/app_snack_bar.dart';
-import 'email_verification_dialog.dart';
 
 class AccountScreen extends StatefulWidget {
   const AccountScreen({
@@ -80,55 +79,20 @@ class _AccountScreenState extends State<AccountScreen> {
 
     try {
       final name = _nameController.text.trim();
-
       final user = FirebaseAuth.instance.currentUser;
-      final newEmail = _emailController.text.trim();
-      final emailChanged = user != null &&
-          newEmail.toLowerCase() != (user.email ?? '').toLowerCase();
 
       await user?.updateDisplayName(name);
       await FirestoreService.instance.updateAccountProfile(fullName: name);
-
-      if (emailChanged) {
-        // Firebase requires the new address to be verified before the
-        // account email actually changes.
-        await user.verifyBeforeUpdateEmail(newEmail);
-      }
 
       if (!mounted) return;
 
       setState(() => _isSaving = false);
 
-      if (emailChanged) {
-        _emailController.text = user.email ?? '';
-
-        final verified = await showEmailVerificationDialog(
-          context,
-          newEmail: newEmail,
-        );
-
-        if (!mounted) return;
-
-        if (verified) {
-          AppSnackBar.show(
-            context,
-            'تم تأكيد البريد الإلكتروني وحفظ التغييرات',
-            type: AppSnackBarType.success,
-          );
-        } else {
-          AppSnackBar.show(
-            context,
-            'تم حفظ التغييرات. سيبقى بريدك الحالي حتى تؤكدي البريد الجديد',
-            type: AppSnackBarType.info,
-          );
-        }
-      } else {
-        AppSnackBar.show(
-          context,
-          'تم حفظ التغييرات',
-          type: AppSnackBarType.success,
-        );
-      }
+      AppSnackBar.show(
+        context,
+        'تم حفظ التغييرات',
+        type: AppSnackBarType.success,
+      );
 
       widget.onBack();
     } on FirebaseAuthException catch (e) {
@@ -138,25 +102,9 @@ class _AccountScreenState extends State<AccountScreen> {
 
       setState(() => _isSaving = false);
 
-      String message;
-
-      switch (e.code) {
-        case 'requires-recent-login':
-          message =
-              'لتغيير البريد الإلكتروني سجّلي الدخول مرة أخرى ثم أعيدي المحاولة';
-          break;
-        case 'email-already-in-use':
-          message = 'البريد الإلكتروني مستخدم مسبقًا';
-          break;
-        case 'invalid-email':
-          message = 'صيغة البريد الإلكتروني غير صحيحة';
-          break;
-        case 'network-request-failed':
-          message = 'تعذر الاتصال بالشبكة، حاولي مرة أخرى';
-          break;
-        default:
-          message = 'حدث خطأ أثناء حفظ التغييرات';
-      }
+      final message = e.code == 'network-request-failed'
+          ? 'تعذر الاتصال بالشبكة، حاولي مرة أخرى'
+          : 'حدث خطأ أثناء حفظ التغييرات';
 
       AppSnackBar.show(context, message, type: AppSnackBarType.error);
     } catch (e) {
@@ -254,28 +202,21 @@ class _AccountScreenState extends State<AccountScreen> {
               const SizedBox(height: 14),
 
               // ─────────────────────────────────────────────
-              // Email
+              // Email (read-only / disabled)
               // ─────────────────────────────────────────────
               AppTextField(
                 label: 'البريد الإلكتروني',
                 controller: _emailController,
                 keyboardType: TextInputType.emailAddress,
                 textDirection: TextDirection.ltr,
-                validator: (value) {
-                  if (value == null || value.trim().isEmpty) {
-                    return 'البريد الإلكتروني مطلوب';
-                  }
-
-                  final emailRegex = RegExp(
-                    r'^[\w-.]+@([\w-]+\.)+[\w-]{2,4}$',
-                  );
-
-                  if (!emailRegex.hasMatch(value.trim())) {
-                    return 'صيغة البريد الإلكتروني غير صحيحة';
-                  }
-
-                  return null;
-                },
+                enabled: false,
+                readOnly: true,
+                helperText: 'لا يمكن تعديل البريد الإلكتروني',
+                suffixIcon: const Icon(
+                  Icons.lock_outline_rounded,
+                  color: AppColors.textSecondary,
+                  size: 18,
+                ),
               ),
 
               const SizedBox(height: 16),
@@ -287,11 +228,19 @@ class _AccountScreenState extends State<AccountScreen> {
                 color: Colors.transparent,
                 child: InkWell(
                   borderRadius: BorderRadius.circular(18),
-                  onTap: () {
-                    showDialog<void>(
+                  onTap: () async {
+                    final changed = await showDialog<bool>(
                       context: context,
                       builder: (_) => const _ChangePasswordDialog(),
                     );
+
+                    if (changed == true && context.mounted) {
+                      AppSnackBar.show(
+                        context,
+                        'تم تغيير كلمة المرور بنجاح',
+                        type: AppSnackBarType.success,
+                      );
+                    }
                   },
                   child: Ink(
                     height: 58,
@@ -457,11 +406,7 @@ class _ChangePasswordDialogState extends State<_ChangePasswordDialog> {
       await user.updatePassword(_newPasswordController.text);
 
       if (!mounted) return;
-      final messenger = ScaffoldMessenger.of(context);
-      Navigator.of(context).pop();
-      messenger.showSnackBar(
-        const SnackBar(content: Text('تم تغيير كلمة المرور بنجاح')),
-      );
+      Navigator.of(context).pop(true);
     } on FirebaseAuthException catch (e) {
       if (!mounted) return;
       setState(() {
