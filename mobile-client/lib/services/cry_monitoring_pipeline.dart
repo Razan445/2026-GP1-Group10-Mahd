@@ -20,10 +20,10 @@ import 'monitoring_service.dart';
 /// [4] Episode Audio Collection (3–6 s from RAM Ring Buffer) + Policy P0
 ///     (-70 dB silence trim + 1–3 windows of 2.0 s with zero-padding).
 /// [5] Stage 2: Cry Cause Classification via [CryCauseClassifier]
-///     (Lightweight 2D-CNN `mahd_cnn_fp32.onnx`, Log-Mel 1x64x201 -> Softmax).
+///     (Lightweight 2D-CNN `mahd_cnn_fp32.onnx`, peak norm + Log-Mel 1x64x201 -> Softmax).
 /// [6] Soft Voting + 3-Tier Confidence Gate (70% threshold).
 /// [7] Single local notification + structured Firestore record (no audio) +
-///     episode-aware cooldown + immediate RAM wipe of episode audio.
+///     episode-aware cooldown (30 s) + immediate RAM wipe of episode audio.
 class CryMonitoringPipeline {
   CryMonitoringPipeline._({
     CryCauseClassifier Function()? classifierFactory,
@@ -31,7 +31,7 @@ class CryMonitoringPipeline {
 
   static final CryMonitoringPipeline instance = CryMonitoringPipeline._();
 
-  /// Swap this factory when the Lightweight 2D-CNN classifier is ready.
+  /// Factory for Stage 2 [CryCauseClassifier] (defaults to Lightweight 2D-CNN).
   final CryCauseClassifier Function() _classifierFactory;
 
   static const int _sampleRate = 16000;
@@ -168,16 +168,21 @@ class CryMonitoringPipeline {
         }
         _pendingSeconds.addLast(completedSecond);
 
-        _workerFuture ??= _drainQueue(generation).whenComplete(() {
-          _workerFuture = null;
-          if (_active &&
-              generation == _generation &&
-              _pendingSeconds.isNotEmpty) {
-            _workerFuture = _drainQueue(generation);
-          }
-        });
+        _scheduleDrain(generation);
       }
     }
+  }
+
+  void _scheduleDrain(int generation) {
+    if (_workerFuture != null) return;
+    _workerFuture = _drainQueue(generation).whenComplete(() {
+      _workerFuture = null;
+      if (_active &&
+          generation == _generation &&
+          _pendingSeconds.isNotEmpty) {
+        _scheduleDrain(generation);
+      }
+    });
   }
 
   Future<void> _drainQueue(int generation) async {
@@ -256,7 +261,9 @@ class CryMonitoringPipeline {
     final now = DateTime.now();
     final inCooldown = _cooldownUntil != null && now.isBefore(_cooldownUntil!);
 
-    if (detection.episodeStarted && !inCooldown && !_waitingForEpisodeEnd) {
+    if (detection.consecutiveCrySeconds >= detector.alertSeconds &&
+        !inCooldown &&
+        !_waitingForEpisodeEnd) {
       _collectingEpisode = true;
       _episodeDetectedAt = now;
       _episodeBuffers.clear();
@@ -344,6 +351,7 @@ class CryMonitoringPipeline {
   }
 
   void _resetBuffers() {
+    _currentSecondBuffer.fillRange(0, _sampleRate, 0.0);
     _sampleCount = 0;
     _pendingLowByte = null;
     _ringBuffer.clear();

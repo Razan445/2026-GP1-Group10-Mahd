@@ -1,5 +1,6 @@
 
 import 'package:flutter/foundation.dart';
+import 'package:flutter/material.dart' show Color;
 import 'package:flutter_foreground_task/flutter_foreground_task.dart';
 
 @pragma('vm:entry-point')
@@ -104,6 +105,10 @@ class MonitoringForegroundService {
       notificationTitle: 'مَهد - المراقبة الصوتية',
       notificationText:
           'المراقبة الصوتية قيد التشغيل. اضغطي للعودة إلى مَهد.',
+      notificationIcon: const NotificationIcon(
+        metaDataName: 'com.mahd.mahd_app.NOTIFICATION_ICON',
+        backgroundColor: Color(0xFFCE7E52),
+      ),
       callback: mahdMonitoringForegroundCallback,
     );
 

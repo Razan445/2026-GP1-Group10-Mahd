@@ -50,6 +50,11 @@
             android:exported="false"
             android:stopWithTask="false" />
 
+        <!-- Mahd monochrome status-bar icon for foreground monitoring notification -->
+        <meta-data
+            android:name="com.mahd.mahd_app.NOTIFICATION_ICON"
+            android:resource="@drawable/ic_stat_mahd" />
+
         <!-- Receiver for scheduled local notifications -->
         <receiver
             android:exported="false"
