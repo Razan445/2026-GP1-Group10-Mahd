@@ -213,7 +213,7 @@ class _LoginScreenState extends State<LoginScreen> {
           message = 'تسجيل الدخول بحساب Google غير مفعّل حاليًا في إعدادات Firebase';
           break;
         default:
-          message = 'تعذر تسجيل الدخول بحساب Google، حاولي مرة أخرى';
+          message = 'تعذر تسجيل الدخول بحساب Google (${e.code})';
       }
 
       AppSnackBar.show(

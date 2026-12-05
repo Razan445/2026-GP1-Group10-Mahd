@@ -12,7 +12,20 @@
           "package_name": "com.mahd.mahd_app"
         }
       },
-      "oauth_client": [],
+      "oauth_client": [
+        {
+          "client_id": "867919693272-vfpdq4kgseddbmts4fmoop6t170qt9e8.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.mahd.mahd_app",
+            "certificate_hash": "2638dc144697158afa3a18cf1b066016319801be"
+          }
+        },
+        {
+          "client_id": "867919693272-8mndvnuhv6bl0qttie17qig74p116dqh.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
       "api_key": [
         {
           "current_key": "AIzaSyDeM7MqBqzBenvkVaYWZN51EQIhpA3Yn3o"
@@ -20,7 +33,19 @@
       ],
       "services": {
         "appinvite_service": {
-          "other_platform_oauth_client": []
+          "other_platform_oauth_client": [
+            {
+              "client_id": "867919693272-8mndvnuhv6bl0qttie17qig74p116dqh.apps.googleusercontent.com",
+              "client_type": 3
+            },
+            {
+              "client_id": "867919693272-7mjs4ktau6s7ksumfig1cqrr0lmpla5a.apps.googleusercontent.com",
+              "client_type": 2,
+              "ios_info": {
+                "bundle_id": "com.mahd.mahdApp"
+              }
+            }
+          ]
         }
       }
     }
