@@ -315,7 +315,7 @@ class _SignUpScreenState extends State<SignUpScreen> {
                 const SizedBox(height: 20),
                 AppTextField(
                   label: 'الاسم الكامل',
-                  hint: 'رزان القحطاني',
+                  hint: ' مثلاً: رزان القحطاني ',
                   controller: _nameController,
                   textInputAction: TextInputAction.next,
                   validator: Validators.arabicFullName,
@@ -346,18 +346,16 @@ class _SignUpScreenState extends State<SignUpScreen> {
                 const SizedBox(height: 14),
                 AppTextField(
                   label: 'كلمة المرور',
-                  hint: '••••••••',
                   isPassword: true,
                   controller: _passwordController,
                   textInputAction: TextInputAction.next,
                   helperText:
-                      '٨ أحرف على الأقل تشمل حرفًا كبيرًا وصغيرًا ورقمًا ورمزًا خاصًا',
+                      '٨ أحرف على الأقل تشمل حرفًا كبيرًا وصغيرًا ورقمًا ورمزًا خاصًا ( @ او # ) ',
                   validator: Validators.password,
                 ),
                 const SizedBox(height: 14),
                 AppTextField(
                   label: 'تأكيد كلمة المرور',
-                  hint: '••••••••',
                   isPassword: true,
                   controller: _confirmController,
                   textInputAction: TextInputAction.done,

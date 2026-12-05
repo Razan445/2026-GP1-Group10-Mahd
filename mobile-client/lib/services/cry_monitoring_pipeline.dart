@@ -15,9 +15,9 @@ import 'monitoring_service.dart';
 ///     an in-memory Ring Buffer (NO peak normalization before Stage 1).
 /// [1-2] Stage 1: On-device CRNN Cry Detection (`mahd_cry_detection_crnn.onnx`)
 ///       evaluating the current second + 4 previous seconds.
-/// [3] Smoothing & Episode Confirmation: requires `alertSeconds` (2)
+/// [3] Smoothing & Episode Confirmation: requires `alertSeconds` (3)
 ///     consecutive cry seconds above threshold to reject transient sounds.
-/// [4] Episode Audio Collection (2–6 s from RAM Ring Buffer) + Policy P0
+/// [4] Episode Audio Collection (3–6 s from RAM Ring Buffer) + Policy P0
 ///     (-70 dB silence trim + 1–3 windows of 2.0 s with zero-padding).
 /// [5] Stage 2: Cry Cause Classification via [CryCauseClassifier]
 ///     (Lightweight 2D-CNN `mahd_cnn_fp32.onnx`, Log-Mel 1x64x201 -> Softmax).
@@ -27,8 +27,7 @@ import 'monitoring_service.dart';
 class CryMonitoringPipeline {
   CryMonitoringPipeline._({
     CryCauseClassifier Function()? classifierFactory,
-  }) : _classifierFactory =
-            classifierFactory ?? (() => CryClassifierService());
+  }) : _classifierFactory = classifierFactory ?? (() => CryClassifierService());
 
   static final CryMonitoringPipeline instance = CryMonitoringPipeline._();
 
@@ -182,9 +181,7 @@ class CryMonitoringPipeline {
   }
 
   Future<void> _drainQueue(int generation) async {
-    while (_active &&
-        generation == _generation &&
-        _pendingSeconds.isNotEmpty) {
+    while (_active && generation == _generation && _pendingSeconds.isNotEmpty) {
       final secondAudio = _pendingSeconds.removeFirst();
       await _processOneSecond(secondAudio, generation);
     }
@@ -231,8 +228,7 @@ class CryMonitoringPipeline {
         _episodeBuffers.add(rawSecond);
       }
 
-      final reachedMaxDuration =
-          _episodeBuffers.length >= _maxEpisodeSeconds;
+      final reachedMaxDuration = _episodeBuffers.length >= _maxEpisodeSeconds;
       final cryStoppedEarly = !detection.isCry;
 
       if (reachedMaxDuration || cryStoppedEarly) {
@@ -258,8 +254,7 @@ class CryMonitoringPipeline {
 
     // Not currently collecting an episode: check Stage 1 confirmation.
     final now = DateTime.now();
-    final inCooldown =
-        _cooldownUntil != null && now.isBefore(_cooldownUntil!);
+    final inCooldown = _cooldownUntil != null && now.isBefore(_cooldownUntil!);
 
     if (detection.episodeStarted && !inCooldown && !_waitingForEpisodeEnd) {
       _collectingEpisode = true;
